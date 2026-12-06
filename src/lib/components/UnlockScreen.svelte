@@ -7,6 +7,7 @@
 	import { getVaultList } from '#lib/storage.ts';
 	import type { VaultInfo } from '#lib/types.ts';
 	import Logo from './Logo.svelte';
+	import { DEMO, DEMO_PASSPHRASE, DEMO_VAULT_NAME, seedDemoVault } from '#lib/demo.ts';
 	import PassphraseInput from './PassphraseInput.svelte';
 	import { Button } from '@ui-sdk/svelte/button';
 	import { Field, FieldLabel } from '@ui-sdk/svelte/field';
@@ -34,6 +35,9 @@
 		onUnlock: (vaultId: string, passphrase: string) => Promise<void>;
 		onCreateVault: (name: string, passphrase: string) => Promise<void>;
 	} = $props();
+
+	// Preview deployments start with a demo vault (see #lib/demo.ts)
+	if (DEMO) await seedDemoVault();
 
 	// Initialize vault list and biometric availability at top level
 	const initialVaults = getVaultList();
@@ -234,6 +238,12 @@
 				{/if}
 			{/if}
 
+			{#if DEMO && selectedVault?.name === DEMO_VAULT_NAME}
+				<p class="demo-hint">
+					Preview deployment — the passphrase for the demo vault is <code>{DEMO_PASSPHRASE}</code>
+				</p>
+			{/if}
+
 			<form onsubmit={handleUnlock}>
 				<PassphraseInput
 					id="passphrase"
@@ -379,6 +389,21 @@
 		font-size: var(--text-sm);
 		margin: 0;
 		text-align: center;
+	}
+
+	.demo-hint {
+		margin: var(--space-lg) 0 0;
+		padding: var(--space-sm) var(--space-md);
+		border: 1px dashed var(--accent);
+		border-radius: var(--radius-md);
+		font-size: var(--text-sm);
+		color: var(--text-secondary);
+		text-align: center;
+	}
+
+	.demo-hint code {
+		font-family: var(--font-mono);
+		color: var(--text-primary);
 	}
 
 	.storage-info {
