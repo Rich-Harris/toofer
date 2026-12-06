@@ -75,25 +75,24 @@ so the server and the browser draw the same board. Purely decorative.
 		return { x, y, width, height, pins };
 	});
 
-	// The longer traces carry the pulses
+	// A few of the longer traces carry slow pulses, staggered so they rarely coincide
 	const pulses = traces
 		.filter((t) => t.length > 6)
-		.slice(0, 18)
-		.map((t, i) => ({
+		.slice(0, 10)
+		.map((t) => ({
 			d: t.d,
-			color: i % 3 === 0 ? 'magenta' : 'cyan',
-			duration: (2.5 + random() * 5).toFixed(2),
-			delay: (-random() * 8).toFixed(2)
+			duration: (10 + random() * 10).toFixed(2),
+			delay: (-random() * 20).toFixed(2)
 		}));
 
 	const pads = traces.flatMap((t) => [t.start, t.end]);
 	const twinkles = pads
-		.filter(() => random() < 0.35)
+		.filter(() => random() < 0.15)
 		.map(([x, y]) => ({
 			x,
 			y,
-			duration: (1.5 + random() * 4).toFixed(2),
-			delay: (-random() * 6).toFixed(2)
+			duration: (6 + random() * 8).toFixed(2),
+			delay: (-random() * 14).toFixed(2)
 		}));
 </script>
 
@@ -128,7 +127,7 @@ so the server and the browser draw the same board. Purely decorative.
 
 	<g class="pulses">
 		{#each pulses as pulse, i (i)}
-			<g class={pulse.color} style="--duration: {pulse.duration}s; --delay: {pulse.delay}s">
+			<g style="--duration: {pulse.duration}s; --delay: {pulse.delay}s">
 				<path d={pulse.d} pathLength="1" class="halo" />
 				<path d={pulse.d} pathLength="1" class="core" />
 			</g>
@@ -156,7 +155,7 @@ so the server and the browser draw the same board. Purely decorative.
 		height: 100%;
 		pointer-events: none;
 		/* Busy at the edges, calm behind the content */
-		mask-image: radial-gradient(ellipse 65% 60% at 50% 45%, rgb(0 0 0 / 0.25), black 90%);
+		mask-image: radial-gradient(ellipse 60% 70% at 50% 45%, rgb(0 0 0 / 0.08), black 95%);
 	}
 
 	path,
@@ -185,27 +184,20 @@ so the server and the browser draw the same board. Purely decorative.
 		stroke-width: 1.5;
 	}
 
-	.pulses g {
-		--color: var(--accent);
-	}
-
-	.pulses g.magenta {
-		--color: var(--accent-secondary);
-	}
-
 	.pulses path {
-		stroke: var(--color);
-		stroke-dasharray: 0.06 1;
+		stroke: var(--accent);
+		stroke-dasharray: 0.04 1;
 		animation: pulse var(--duration) linear var(--delay) infinite;
 	}
 
 	.pulses .halo {
-		stroke-width: 7;
-		opacity: calc(0.25 * var(--glow-strength));
+		stroke-width: 6;
+		opacity: calc(0.12 * var(--glow-strength));
 	}
 
 	.pulses .core {
-		stroke-width: 2;
+		stroke-width: 1.5;
+		opacity: 0.55;
 	}
 
 	.twinkles circle {
@@ -216,7 +208,7 @@ so the server and the browser draw the same board. Purely decorative.
 
 	@keyframes pulse {
 		from {
-			stroke-dashoffset: 0.06;
+			stroke-dashoffset: 0.04;
 		}
 		to {
 			stroke-dashoffset: -1;
@@ -225,12 +217,12 @@ so the server and the browser draw the same board. Purely decorative.
 
 	@keyframes twinkle {
 		0%,
-		70%,
+		60%,
 		100% {
 			opacity: 0;
 		}
 		80% {
-			opacity: 0.9;
+			opacity: 0.45;
 		}
 	}
 

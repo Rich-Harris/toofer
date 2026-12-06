@@ -4,7 +4,6 @@
 	import { saveVault } from '#lib/storage.ts';
 	import { generateTOTP, getTimeRemaining, getProgress } from '#lib/totp.ts';
 	import { accountToOTPAuthURI } from '#lib/otpauth.ts';
-	import { issuerNeon } from '#lib/neon.ts';
 	import { hasBiometricCredential, authenticateWithBiometric } from '#lib/webauthn.ts';
 	import QRCode from 'qrcode';
 	import type { Account } from '#lib/types.ts';
@@ -230,7 +229,7 @@
 <div class="account-detail">
 	{#if account}
 		<header class="account-header">
-			<div class="issuer-icon" style:--chip={issuerNeon(account.issuer)} aria-hidden="true">
+			<div class="issuer-icon" aria-hidden="true">
 				{account.issuer.charAt(0)}
 			</div>
 			<div class="account-info">
@@ -404,16 +403,16 @@
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
-		background: color-mix(in oklab, var(--chip) 10%, var(--input-bg));
-		border: 1px solid var(--chip);
+		background: color-mix(in oklab, var(--accent) 8%, var(--input-bg));
+		border: 1px solid color-mix(in oklab, var(--accent) 60%, transparent);
 		border-radius: 14px 4px;
-		color: var(--chip);
+		color: var(--accent);
 		font-family: var(--font-display);
 		font-weight: 700;
 		font-size: 1.5rem;
 		text-shadow: var(--text-glow);
 		box-shadow: 0 0 calc(12px * var(--glow-strength))
-			color-mix(in oklab, var(--chip) 35%, transparent);
+			color-mix(in oklab, var(--accent) 25%, transparent);
 	}
 
 	.account-info {

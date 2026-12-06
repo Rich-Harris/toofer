@@ -226,7 +226,7 @@
 		position: absolute;
 		inset: auto 0 0;
 		height: 1px;
-		background: linear-gradient(90deg, var(--accent), var(--accent-secondary), transparent);
+		background: linear-gradient(90deg, var(--accent), transparent);
 		corner-shape: round;
 		border-radius: 0;
 	}
@@ -292,11 +292,11 @@
 		inset-inline: 8%;
 		top: 8%;
 		height: 2px;
-		background: var(--accent-secondary);
+		background: var(--accent);
 		box-shadow:
-			0 0 8px var(--accent-secondary),
-			0 0 20px var(--accent-secondary);
-		animation: sweep 2.4s ease-in-out infinite alternate;
+			0 0 calc(8px * var(--glow-strength)) var(--accent),
+			0 0 calc(20px * var(--glow-strength)) var(--accent);
+		animation: sweep 3.5s ease-in-out infinite alternate;
 		pointer-events: none;
 		corner-shape: round;
 		border-radius: 0;

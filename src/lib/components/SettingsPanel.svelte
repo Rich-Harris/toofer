@@ -333,11 +333,11 @@
 		background: linear-gradient(
 			90deg,
 			transparent,
-			var(--accent-secondary) 20%,
-			var(--accent) 80%,
+			var(--accent) 30%,
+			var(--accent) 70%,
 			transparent
 		);
-		box-shadow: 0 0 calc(10px * var(--glow-strength)) var(--accent-secondary);
+		box-shadow: 0 0 calc(10px * var(--glow-strength)) var(--accent);
 		corner-shape: round;
 		border-radius: 0;
 	}

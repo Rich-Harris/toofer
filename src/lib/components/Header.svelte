@@ -54,8 +54,8 @@
 		background: linear-gradient(
 			90deg,
 			transparent,
-			var(--accent) 20%,
-			var(--accent-secondary) 80%,
+			var(--accent) 30%,
+			var(--accent) 70%,
 			transparent
 		);
 		box-shadow: 0 0 calc(10px * var(--glow-strength)) var(--accent);

@@ -116,7 +116,6 @@
 		margin: 0 auto;
 		border: 2px solid var(--border);
 		border-top-color: var(--accent);
-		border-right-color: var(--accent-secondary);
 		border-radius: 50%;
 		animation: spin 1.2s cubic-bezier(0.6, 0, 0.4, 1) infinite;
 	}

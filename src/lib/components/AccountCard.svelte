@@ -2,7 +2,6 @@
 	import type { Snippet } from 'svelte';
 	import type { Account } from '#lib/types.ts';
 	import { generateTOTP, getTimeRemaining, getProgress } from '#lib/totp.ts';
-	import { issuerNeon } from '#lib/neon.ts';
 	import { Button } from '@ui-sdk/svelte/button';
 	import { Meter, MeterIndicator, MeterTrack } from '@ui-sdk/svelte/meter';
 	import { toast } from '@ui-sdk/svelte/toast';
@@ -59,7 +58,7 @@
 	{@render handle?.()}
 	<Button class="copy-area" onclick={copyToClipboard}>
 		<span class="account-info">
-			<span class="issuer-icon" style:--chip={issuerNeon(account.issuer)} aria-hidden="true">
+			<span class="issuer-icon" aria-hidden="true">
 				{account.issuer.charAt(0)}
 			</span>
 			<span class="account-details">
@@ -104,19 +103,7 @@
 			box-shadow var(--transition-base);
 	}
 
-	/* A lit edge down the leading side */
-	.account-card::before {
-		content: '';
-		position: absolute;
-		inset: 12px auto 12px 0;
-		width: 2px;
-		background: linear-gradient(var(--accent), var(--accent-secondary));
-		box-shadow: 0 0 calc(8px * var(--glow-strength)) var(--accent);
-		corner-shape: round;
-		border-radius: 0;
-	}
-
-	/* ...and a sweep of light across the plate on hover */
+	/* A sweep of light across the plate on hover */
 	.account-card::after {
 		content: '';
 		position: absolute;
@@ -124,7 +111,7 @@
 		background: linear-gradient(
 			100deg,
 			transparent 30%,
-			color-mix(in oklab, var(--accent) 14%, transparent) 50%,
+			color-mix(in oklab, var(--accent) 8%, transparent) 50%,
 			transparent 70%
 		);
 		translate: -100% 0;
@@ -148,11 +135,6 @@
 		border-color: color-mix(in oklab, var(--error) 50%, var(--border));
 	}
 
-	.account-card.expiring::before {
-		background: var(--error);
-		box-shadow: 0 0 calc(8px * var(--glow-strength)) var(--error);
-	}
-
 	/* The drag handle, from the list */
 	.account-card :global(.drag-handle) {
 		flex-shrink: 0;
@@ -172,7 +154,7 @@
 
 	.account-card :global(.drag-handle[aria-pressed='true']),
 	.account-card :global(.drag-handle:active) {
-		color: var(--accent-secondary);
+		color: var(--accent);
 		cursor: grabbing;
 	}
 
@@ -217,10 +199,10 @@
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
-		background: color-mix(in oklab, var(--chip) 10%, var(--input-bg));
-		border: 1px solid color-mix(in oklab, var(--chip) 60%, transparent);
+		background: color-mix(in oklab, var(--accent) 8%, var(--input-bg));
+		border: 1px solid color-mix(in oklab, var(--accent) 45%, transparent);
 		border-radius: 10px 3px;
-		color: var(--chip);
+		color: var(--accent);
 		font-family: var(--font-display);
 		font-weight: 700;
 		font-size: 1.125rem;

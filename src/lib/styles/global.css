@@ -76,10 +76,10 @@ body {
 body {
 	/* Surfaces */
 	--bg: light-dark(#e9eef5, #03050a);
-	--card-bg: light-dark(rgb(255 255 255 / 0.86), rgb(8 12 22 / 0.86));
-	--card-solid: light-dark(#ffffff, #080c16);
+	--card-bg: light-dark(rgb(255 255 255 / 0.96), rgb(13 19 33 / 0.96));
+	--card-solid: light-dark(#ffffff, #0d1321);
 	--input-bg: light-dark(#f6f9fc, #02040a);
-	--border: light-dark(#b9c6d8, #1b2940);
+	--border: light-dark(#b9c6d8, #24344f);
 
 	/* Ink */
 	--text-primary: light-dark(#0b1220, #e2f6ff);
@@ -100,9 +100,9 @@ body {
 		color-mix(in oklab, currentColor 70%, transparent);
 
 	/* The CRT overlay and circuit board behind everything */
-	--scanline: light-dark(transparent, rgb(0 0 0 / 0.28));
-	--circuit-trace: light-dark(rgb(0 90 130 / 0.14), rgb(0 240 255 / 0.11));
-	--circuit-pad: light-dark(rgb(0 90 130 / 0.3), rgb(0 240 255 / 0.32));
+	--scanline: light-dark(transparent, rgb(0 0 0 / 0.18));
+	--circuit-trace: light-dark(rgb(0 90 130 / 0.09), rgb(0 240 255 / 0.06));
+	--circuit-pad: light-dark(rgb(0 90 130 / 0.18), rgb(0 240 255 / 0.16));
 
 	/* Spacing */
 	--space-xs: 0.25rem;
@@ -137,19 +137,14 @@ body {
 
 	/* Shadows */
 	--shadow-sm: 0 1px 2px rgb(0 0 0 / 0.2);
-	--shadow-md: 0 4px 16px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.5));
+	--shadow-md: 0 6px 24px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.65));
 	--shadow-lg: 0 8px 32px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6));
 
 	/* A dark street lit by signs off-screen */
 	background:
 		radial-gradient(
-			ellipse 80% 50% at 100% 0%,
-			color-mix(in oklab, var(--accent-secondary) 14%, transparent),
-			transparent 70%
-		),
-		radial-gradient(
 			ellipse 70% 50% at 0% 100%,
-			color-mix(in oklab, var(--accent) 12%, transparent),
+			color-mix(in oklab, var(--accent) 8%, transparent),
 			transparent 70%
 		),
 		var(--bg);
