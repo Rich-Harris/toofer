@@ -176,10 +176,10 @@
 </script>
 
 <div class="unlock-screen">
-	<div class="unlock-card">
+	<div class="unlock-card panel brackets">
 		<div class="logo">
 			<Logo size={48} />
-			<h1>Toofer</h1>
+			<h1 class="glitch" data-text="Toofer">Toofer</h1>
 		</div>
 
 		{#if currentView === 'unlock'}
@@ -328,13 +328,11 @@
 	}
 
 	.unlock-card {
-		background: var(--card-bg);
-		border-radius: var(--radius-lg);
-		corner-shape: squircle;
 		padding: var(--space-2xl);
 		width: 100%;
 		max-width: 400px;
-		box-shadow: var(--shadow-md);
+		border-radius: var(--radius-xl);
+		border-color: color-mix(in oklab, var(--accent) 35%, var(--border));
 	}
 
 	.logo {
@@ -351,10 +349,25 @@
 		color: var(--text-primary);
 	}
 
+	/* A terminal prompt: `> unlock your vault_` */
 	.subtitle {
 		text-align: center;
 		color: var(--text-secondary);
 		margin-bottom: var(--space-xl);
+		font-family: var(--font-mono);
+		text-transform: lowercase;
+		letter-spacing: 0.04em;
+	}
+
+	.subtitle::before {
+		content: '> ';
+		color: var(--neon-green);
+	}
+
+	.subtitle::after {
+		content: '_';
+		color: var(--neon-green);
+		animation: cursor-blink 1s steps(1) infinite;
 	}
 
 	.unlock-card :global(.back-btn) {
@@ -394,7 +407,7 @@
 	.demo-hint {
 		margin: var(--space-lg) 0 0;
 		padding: var(--space-sm) var(--space-md);
-		border: 1px dashed var(--accent);
+		border: 1px dashed var(--accent-tertiary);
 		border-radius: var(--radius-md);
 		font-size: var(--text-sm);
 		color: var(--text-secondary);
@@ -403,7 +416,8 @@
 
 	.demo-hint code {
 		font-family: var(--font-mono);
-		color: var(--text-primary);
+		color: var(--accent-tertiary);
+		text-shadow: var(--text-glow);
 	}
 
 	.storage-info {

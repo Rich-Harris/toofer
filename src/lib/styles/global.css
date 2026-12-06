@@ -2,16 +2,37 @@
    below always win over ui-sdk's own behavioral CSS */
 @import '@ui-sdk/core/layer.css';
 
+/* Self-hosted, so they're cached by the service worker and work offline */
+@import '@fontsource-variable/orbitron';
+@import '@fontsource/chakra-petch/400.css';
+@import '@fontsource/chakra-petch/500.css';
+@import '@fontsource/chakra-petch/600.css';
+@import '@fontsource/share-tech-mono';
+
 /* ==========================================================================
-   Toofer Design System
+   Toofer // NEON-NOIR
+   A cyberdeck for your one-time codes: beveled plates, neon traces, phosphor
+   digits. The look is loud; the information stays legible.
    ========================================================================== */
 
 /* ==========================================================================
    Reset & Base
    ========================================================================== */
 
-* {
+*,
+*::before,
+*::after {
 	box-sizing: border-box;
+	/* Every border-radius in the app is cut, not rounded. Borders, outlines and
+	   glows follow the bevel. See the fallback at the bottom of this file */
+	corner-shape: bevel;
+	/* Declared on every element rather than inherited, so it picks up each element's
+	   own --glow-color (a var() in an inherited custom property resolves where it's declared) */
+	--glow:
+		0 0 calc(4px * var(--glow-strength))
+			color-mix(in oklab, var(--glow-color, var(--accent)) 80%, transparent),
+		0 0 calc(16px * var(--glow-strength))
+			color-mix(in oklab, var(--glow-color, var(--accent)) 40%, transparent);
 }
 
 button,
@@ -42,29 +63,46 @@ html,
 body {
 	margin: 0;
 	padding: 0;
-	font-family:
-		-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans',
-		'Helvetica Neue', sans-serif;
+	font-family: var(--font-body);
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 }
 
 /* ==========================================================================
    Design Tokens
+   light-dark(daylight arcology, neon night) — resolved from `color-scheme`
    ========================================================================== */
 
 body {
-	/* Colors - light-dark(light, dark), resolved from `color-scheme` above */
-	--bg: light-dark(#f5f5f5, #0f0f0f);
-	--card-bg: light-dark(#ffffff, #1a1a1a);
-	--border: light-dark(#e5e5e5, #2a2a2a);
-	--input-bg: light-dark(#ffffff, #0f0f0f);
-	--text-primary: light-dark(#171717, #ffffff);
-	--text-secondary: light-dark(#525252, #a0a0a0);
-	--text-muted: light-dark(#a3a3a3, #666666);
-	--accent: light-dark(hsl(37, 90%, 50%), hsl(37, 96%, 61%));
-	--accent-secondary: light-dark(hsl(239, 52%, 37%), hsl(239, 52%, 45%));
-	--error: light-dark(#dc2626, #ef4444);
+	/* Surfaces */
+	--bg: light-dark(#e9eef5, #03050a);
+	--card-bg: light-dark(rgb(255 255 255 / 0.96), rgb(13 19 33 / 0.96));
+	--card-solid: light-dark(#ffffff, #0d1321);
+	--input-bg: light-dark(#f6f9fc, #02040a);
+	--border: light-dark(#b9c6d8, #24344f);
+
+	/* Ink */
+	--text-primary: light-dark(#0b1220, #e2f6ff);
+	--text-secondary: light-dark(#3b4c66, #8ba6c4);
+	--text-muted: light-dark(#6f819c, #52698a);
+
+	/* Neon */
+	--accent: light-dark(#007c99, #00f0ff); /* cyan — primary */
+	--accent-secondary: light-dark(#b3008a, #ff2bd6); /* magenta */
+	--accent-tertiary: light-dark(#a35a00, #fbb03b); /* amber, from the logo */
+	--neon-green: light-dark(#06803a, #3dff8f); /* phosphor — the codes */
+	--error: light-dark(#cc0033, #ff3864);
+	--on-accent: light-dark(#ffffff, #01121a); /* text on a filled neon surface */
+
+	/* Glows. Quieter in daylight, where neon reads as ink (see the overrides below) */
+	--glow-strength: 1;
+	--text-glow: 0 0 calc(6px * var(--glow-strength))
+		color-mix(in oklab, currentColor 70%, transparent);
+
+	/* The CRT overlay and circuit board behind everything */
+	--scanline: light-dark(transparent, rgb(0 0 0 / 0.18));
+	--circuit-trace: light-dark(rgb(0 90 130 / 0.09), rgb(0 240 255 / 0.06));
+	--circuit-pad: light-dark(rgb(0 90 130 / 0.18), rgb(0 240 255 / 0.16));
 
 	/* Spacing */
 	--space-xs: 0.25rem;
@@ -74,14 +112,16 @@ body {
 	--space-xl: 1.5rem;
 	--space-2xl: 2rem;
 
-	/* Border Radius */
-	--radius-sm: 0.375rem;
-	--radius-md: 0.5rem;
-	--radius-lg: 0.75rem;
-	--radius-xl: 1rem;
+	/* Bevels: a big cut on two opposite corners, a nick on the others */
+	--radius-sm: 6px 2px;
+	--radius-md: 10px 3px;
+	--radius-lg: 16px 4px;
+	--radius-xl: 24px 6px;
 
 	/* Typography */
-	--font-mono: 'SF Mono', 'Fira Code', monospace;
+	--font-display: 'Orbitron Variable', 'Chakra Petch', sans-serif;
+	--font-body: 'Chakra Petch', system-ui, sans-serif;
+	--font-mono: 'Share Tech Mono', ui-monospace, 'SF Mono', monospace;
 	--text-xs: 0.75rem;
 	--text-sm: 0.875rem;
 	--text-base: 1rem;
@@ -96,22 +136,62 @@ body {
 	--transition-slow: 0.3s;
 
 	/* Shadows */
-	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.1);
-	--shadow-md: 0 2px 8px rgba(0, 0, 0, 0.1);
-	--shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.15);
+	--shadow-sm: 0 1px 2px rgb(0 0 0 / 0.2);
+	--shadow-md: 0 6px 24px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.65));
+	--shadow-lg: 0 8px 32px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6));
 
-	/* Apply background */
-	background: var(--bg);
+	/* A dark street lit by signs off-screen */
+	background:
+		radial-gradient(
+			ellipse 70% 50% at 0% 100%,
+			color-mix(in oklab, var(--accent) 8%, transparent),
+			transparent 70%
+		),
+		var(--bg);
+	background-attachment: fixed;
 	color: var(--text-primary);
 	min-height: 100vh;
+	caret-color: var(--accent);
 }
 
-/* ==========================================================================
-   Typography Utilities
-   ========================================================================== */
+/* Numbers can't go through light-dark(), so daylight values are set by scheme */
+html[data-color-scheme='light'] body {
+	--glow-strength: 0.25;
+}
 
-.text-primary {
-	color: var(--text-primary);
+@media (prefers-color-scheme: light) {
+	html:not([data-color-scheme='dark']) body {
+		--glow-strength: 0.25;
+	}
+}
+
+/* Scanlines over everything, but never in the way */
+body::after {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: 1000;
+	pointer-events: none;
+	background: repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 3px);
+	mix-blend-mode: multiply;
+}
+
+::selection {
+	background: var(--accent-secondary);
+	color: var(--on-accent);
+}
+
+h1,
+h2,
+h3 {
+	font-family: var(--font-display);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
 }
 
 /* Hidden visually, still read by screen readers */
@@ -127,306 +207,127 @@ body {
 	border: 0;
 }
 
-.text-secondary {
-	color: var(--text-secondary);
-}
-
-.text-muted {
-	color: var(--text-muted);
-}
-
-.text-error {
-	color: var(--error);
-}
-
-.text-sm {
-	font-size: var(--text-sm);
-}
-
-.text-mono {
-	font-family: var(--font-mono);
-	font-variant-numeric: tabular-nums;
-}
-
-.text-truncate {
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-/* Description text - used for helper text under form labels */
-.description {
-	font-size: var(--text-sm);
-	color: var(--text-secondary);
-}
-
-/* Hint text - used for subtle hints and placeholders */
-.hint {
-	font-size: 0.8125rem;
-	color: var(--text-muted);
-}
-
-/* Error message text */
-.error-text {
-	color: var(--error);
-	font-size: var(--text-sm);
-	margin: 0;
-	text-align: center;
-}
-
 /* ==========================================================================
    Buttons
    ========================================================================== */
 
-/* Base button styling */
 button {
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: var(--space-sm);
 	padding: var(--space-md) var(--space-lg);
-	border: none;
+	border: 1px solid var(--accent);
 	border-radius: var(--radius-md);
+	font-family: var(--font-body);
 	font-size: var(--text-sm);
-	font-weight: 500;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
 	cursor: pointer;
 	background: var(--accent);
-	color: white;
+	color: var(--on-accent);
+	box-shadow: var(--glow);
 	transition:
 		background-color var(--transition-base),
 		color var(--transition-base),
+		border-color var(--transition-base),
+		box-shadow var(--transition-base),
 		opacity var(--transition-base);
 }
 
 button:hover:not(:disabled) {
-	opacity: 0.9;
+	--glow-color: var(--accent);
+	box-shadow:
+		var(--glow),
+		0 0 calc(28px * var(--glow-strength)) color-mix(in oklab, var(--accent) 45%, transparent);
+}
+
+button:active:not(:disabled) {
+	translate: 0 1px;
 }
 
 button:disabled {
-	opacity: 0.6;
+	opacity: 0.45;
 	cursor: not-allowed;
+	box-shadow: none;
 }
 
-button:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 2px;
-}
-
-/* Secondary button - bordered */
-button.secondary {
+/* Secondary — a neon outline that fills in faintly */
+button.secondary,
+button.icon {
 	background: transparent;
-	border: 1px solid var(--border);
-	color: var(--text-secondary);
+	border-color: color-mix(in oklab, var(--accent) 40%, var(--border));
+	color: var(--accent);
+	box-shadow: none;
 }
 
-button.secondary:hover:not(:disabled) {
-	background: var(--bg);
-	color: var(--text-primary);
-	opacity: 1;
+button.secondary:hover:not(:disabled),
+button.icon:hover:not(:disabled) {
+	background: color-mix(in oklab, var(--accent) 12%, transparent);
+	border-color: var(--accent);
+	box-shadow: var(--glow);
 }
 
-/* Danger button - error colored */
+button.icon {
+	padding: var(--space-sm);
+}
+
 button.danger {
+	--glow-color: var(--error);
 	background: var(--error);
-	color: white;
+	border-color: var(--error);
+	color: light-dark(#ffffff, #12000a);
 }
 
-/* Danger outline button */
+button.danger:hover:not(:disabled) {
+	box-shadow: var(--glow);
+}
+
 button.danger-outline {
+	--glow-color: var(--error);
 	background: transparent;
-	border: 1px solid var(--error);
+	border-color: var(--error);
 	color: var(--error);
+	box-shadow: none;
 }
 
 button.danger-outline:hover:not(:disabled) {
-	background: var(--error);
-	color: white;
-	opacity: 1;
-}
-
-/* Icon button - square, minimal padding */
-button.icon {
-	padding: var(--space-sm);
-	background: transparent;
-	border: 1px solid var(--border);
-	color: var(--text-secondary);
-}
-
-button.icon:hover:not(:disabled) {
-	background: var(--bg);
-	color: var(--text-primary);
-	opacity: 1;
+	background: color-mix(in oklab, var(--error) 14%, transparent);
+	box-shadow: var(--glow);
 }
 
 /* ==========================================================================
    Form Elements
    ========================================================================== */
 
-/* Standard input styling */
-input,
-select {
+input {
 	padding: 0.875rem 1rem;
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
 	background: var(--input-bg);
 	color: var(--text-primary);
+	font-family: var(--font-body);
 	font-size: var(--text-base);
-	transition: border-color var(--transition-base);
+	transition:
+		border-color var(--transition-base),
+		box-shadow var(--transition-base);
 }
 
-input:focus,
-select:focus {
+input:hover:not(:disabled) {
+	border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
+}
+
+input:focus {
 	outline: none;
 	border-color: var(--accent);
-}
-
-input:focus-visible,
-select:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 2px;
+	box-shadow:
+		var(--glow),
+		inset 0 0 12px color-mix(in oklab, var(--accent) 12%, transparent);
 }
 
 input::placeholder {
 	color: var(--text-muted);
-}
-
-/* Select styling */
-select {
-	appearance: none;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-	background-repeat: no-repeat;
-	background-position: right 1rem center;
-	padding-right: 2.5rem;
-	cursor: pointer;
-}
-
-/* Input with visibility toggle container */
-.input-with-toggle {
-	position: relative;
-	display: flex;
-}
-
-.input-with-toggle input {
-	flex: 1;
-	padding-right: 3rem;
-}
-
-.input-with-toggle button {
-	position: absolute;
-	right: var(--space-sm);
-	top: 50%;
-	transform: translateY(-50%);
-	width: 2.25rem;
-	height: 2.25rem;
-	padding: 0;
-	background: transparent;
-	border: none;
-	border-radius: var(--radius-sm);
-	color: var(--text-muted);
-}
-
-.input-with-toggle button:hover {
-	color: var(--text-primary);
-	background: var(--border);
-	opacity: 1;
-}
-
-/* ==========================================================================
-   Card Utilities
-   ========================================================================== */
-
-.card {
-	background: var(--card-bg);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-lg);
-	padding: var(--space-xl);
-}
-
-.card-interactive {
-	cursor: pointer;
-	transition:
-		transform var(--transition-fast),
-		box-shadow var(--transition-fast);
-}
-
-.card-interactive:hover {
-	transform: translateY(-2px);
-	box-shadow: var(--shadow-lg);
-}
-
-.card-interactive:active {
-	transform: translateY(0);
-}
-
-.card-interactive:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 2px;
-}
-
-/* ==========================================================================
-   Layout Utilities
-   ========================================================================== */
-
-/* Full viewport centered container */
-.viewport-center {
-	min-height: 100vh;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	padding: var(--space-lg);
-}
-
-/* Constrained content width */
-.content-width {
-	max-width: 600px;
-	margin: 0 auto;
-	width: 100%;
-}
-
-.content-width-narrow {
-	max-width: 400px;
-	margin: 0 auto;
-	width: 100%;
-}
-
-/* Flex utilities */
-.flex {
-	display: flex;
-}
-
-.flex-col {
-	display: flex;
-	flex-direction: column;
-}
-
-.flex-center {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
-
-.items-center {
-	align-items: center;
-}
-
-.justify-between {
-	justify-content: space-between;
-}
-
-.gap-xs {
-	gap: var(--space-xs);
-}
-
-.gap-sm {
-	gap: var(--space-sm);
-}
-
-.gap-md {
-	gap: var(--space-md);
-}
-
-.gap-lg {
-	gap: var(--space-lg);
 }
 
 /* ==========================================================================
@@ -439,7 +340,7 @@ select {
 [data-slot='collapsible-panel'] {
 	height: var(--collapsible-panel-height);
 	overflow: hidden;
-	transition: height var(--transition-base) ease-out;
+	transition: height var(--transition-slow) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 [data-slot='collapsible-panel']:is([data-starting-style], [data-ending-style]) {
@@ -451,12 +352,14 @@ select {
 [data-slot='alert-dialog-backdrop'] {
 	position: fixed;
 	inset: 0;
-	background: rgba(0, 0, 0, 0.8);
+	background: light-dark(rgb(200 212 228 / 0.7), rgb(1 3 8 / 0.78));
+	backdrop-filter: blur(3px) saturate(1.3);
 	transition: opacity var(--transition-base);
 }
 
 [data-slot='dialog-content'],
 [data-slot='alert-dialog-content'] {
+	--glow-color: var(--accent);
 	/* Centered in the viewport (ui-sdk's layer resets the popover's inset) */
 	inset: 0;
 	width: calc(100% - 2rem);
@@ -466,20 +369,28 @@ select {
 	margin: auto;
 	overflow: auto;
 	overscroll-behavior: contain;
-	background: var(--card-bg);
+	background: var(--card-solid);
 	color: var(--text-primary);
+	border: 1px solid var(--accent);
 	border-radius: var(--radius-xl);
-	box-shadow: var(--shadow-lg);
+	box-shadow: var(--glow), var(--shadow-lg);
 	transition:
 		opacity var(--transition-base),
-		scale var(--transition-base);
+		scale var(--transition-base),
+		filter var(--transition-base);
 }
 
 [data-slot='alert-dialog-content'] {
+	--glow-color: var(--error);
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-md);
 	padding: var(--space-xl);
+	border-color: var(--error);
+	/* Hazard tape across the top */
+	border-top-width: 6px;
+	border-image: repeating-linear-gradient(-45deg, var(--error) 0 10px, transparent 10px 20px) 6 0 0
+		0 / 6px 0 0 0;
 }
 
 :is([data-slot='dialog-backdrop'], [data-slot='alert-dialog-backdrop']):is(
@@ -493,16 +404,20 @@ select {
 	opacity: 0;
 }
 
+/* Dialogs flicker on like a projection */
 :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']):is(
 	[data-starting-style],
 	[data-ending-style]
 ) {
-	scale: 0.96;
+	scale: 1 0.02;
+	filter: brightness(3);
 }
 
 [data-slot='alert-dialog-title'] {
 	margin: 0;
 	font-size: var(--text-lg);
+	color: var(--error);
+	text-shadow: var(--text-glow);
 }
 
 [data-slot='alert-dialog-description'] {
@@ -529,8 +444,17 @@ select {
 }
 
 [data-slot='field-label'] {
-	font-size: var(--text-sm);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
 	color: var(--text-secondary);
+}
+
+/* Labels light up while their field has focus */
+[data-slot='field']:focus-within > [data-slot='field-label'] {
+	color: var(--accent);
+	text-shadow: var(--text-glow);
 }
 
 /* Password Input — the toggle sits inside the input, on the inline end */
@@ -543,6 +467,13 @@ select {
 	flex: 1;
 	min-width: 0;
 	padding-right: 3rem;
+	font-family: var(--font-mono);
+	letter-spacing: 0.08em;
+}
+
+[data-slot='password-input-control']::placeholder {
+	font-family: var(--font-body);
+	letter-spacing: normal;
 }
 
 [data-slot='password-input-toggle'] {
@@ -554,14 +485,20 @@ select {
 	height: 2.25rem;
 	padding: 0;
 	background: transparent;
+	border: none;
 	border-radius: var(--radius-sm);
 	color: var(--text-muted);
+	box-shadow: none;
 }
 
 [data-slot='password-input-toggle']:hover:not(:disabled) {
-	color: var(--text-primary);
-	background: var(--border);
-	opacity: 1;
+	color: var(--accent);
+	background: color-mix(in oklab, var(--accent) 12%, transparent);
+	box-shadow: none;
+}
+
+[data-slot='password-input-toggle'][data-visible] {
+	color: var(--accent-secondary);
 }
 
 /* Select */
@@ -573,20 +510,24 @@ select {
 	background: var(--input-bg);
 	color: var(--text-primary);
 	font-size: var(--text-base);
-	font-weight: 400;
+	font-weight: 500;
+	letter-spacing: normal;
+	text-transform: none;
+	box-shadow: none;
 }
 
 [data-slot='select-trigger']:hover:not(:disabled) {
-	opacity: 1;
-	border-color: var(--text-muted);
+	border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
+	box-shadow: none;
 }
 
 [data-slot='select-trigger'][data-open] {
 	border-color: var(--accent);
+	box-shadow: var(--glow);
 }
 
 [data-slot='select-trigger'] svg {
-	color: var(--text-muted);
+	color: var(--accent);
 	transition: rotate var(--transition-base);
 }
 
@@ -600,11 +541,11 @@ select {
 	margin: 0;
 	padding: var(--space-xs);
 	overflow: auto;
-	background: var(--card-bg);
+	background: var(--card-solid);
 	color: var(--text-primary);
-	border: 1px solid var(--border);
+	border: 1px solid var(--accent);
 	border-radius: var(--radius-md);
-	box-shadow: var(--shadow-lg);
+	box-shadow: var(--glow), var(--shadow-lg);
 	transform-origin: var(--transform-origin);
 	transition:
 		opacity var(--transition-fast),
@@ -613,7 +554,7 @@ select {
 
 [data-slot='select-content']:is([data-starting-style], [data-ending-style]) {
 	opacity: 0;
-	scale: 0.98;
+	scale: 1 0.9;
 }
 
 [data-slot='select-item'] {
@@ -628,65 +569,82 @@ select {
 }
 
 [data-slot='select-item'][data-highlighted] {
-	background: var(--bg);
+	background: color-mix(in oklab, var(--accent) 14%, transparent);
+	color: var(--accent);
 }
 
 [data-slot='select-content'][data-modality='keyboard'] [data-slot='select-item'][data-highlighted] {
-	outline: 2px solid var(--accent);
-	outline-offset: -2px;
+	outline: 1px solid var(--accent);
+	outline-offset: -1px;
 }
 
 [data-slot='select-item-indicator'] {
 	display: flex;
-	color: var(--accent);
+	color: var(--neon-green);
 }
 
 [data-slot='select-separator'] {
 	height: 1px;
 	margin: var(--space-xs) 0;
-	background: var(--border);
+	background: linear-gradient(90deg, transparent, var(--border), transparent);
 }
 
-/* Switch */
+/* Switch — a beveled slot with a power cell that charges up */
 [data-slot='switch'] {
+	--glow-color: var(--neon-green);
 	position: relative;
 	flex-shrink: 0;
-	width: 48px;
+	width: 52px;
 	height: 28px;
 	padding: 0;
-	background: var(--border);
-	border-radius: 14px;
+	background: var(--input-bg);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	box-shadow: inset 0 0 8px rgb(0 0 0 / 0.4);
+}
+
+[data-slot='switch']:hover:not(:disabled) {
+	border-color: var(--text-muted);
+	box-shadow: inset 0 0 8px rgb(0 0 0 / 0.4);
 }
 
 [data-slot='switch'][data-checked] {
-	background: var(--accent);
+	border-color: var(--neon-green);
+	background: color-mix(in oklab, var(--neon-green) 18%, var(--input-bg));
+	box-shadow: var(--glow);
 }
 
 [data-slot='switch-thumb'] {
 	position: absolute;
-	top: 2px;
-	left: 2px;
-	width: 24px;
-	height: 24px;
-	background: white;
-	border-radius: 12px;
-	transition: translate var(--transition-base);
+	top: 3px;
+	left: 3px;
+	width: 20px;
+	height: 20px;
+	background: var(--text-muted);
+	border-radius: 5px 2px;
+	transition:
+		translate var(--transition-base) cubic-bezier(0.3, 1.4, 0.5, 1),
+		background-color var(--transition-base);
 }
 
 [data-slot='switch-thumb'][data-checked] {
-	translate: 20px 0;
+	translate: 24px 0;
+	background: var(--neon-green);
+	box-shadow: var(--glow);
 }
 
-/* Meter (the TOTP countdown bars) */
+/* Meter — the TOTP countdown, as a row of segments */
 [data-slot='meter-track'] {
 	height: 100%;
-	background: var(--border);
+	background: color-mix(in oklab, var(--meter-color, var(--accent)) 12%, transparent);
 	overflow: hidden;
 }
 
 [data-slot='meter-indicator'] {
 	height: 100%;
-	background: var(--accent);
+	background: var(--meter-color, var(--accent));
+	box-shadow: 0 0 calc(8px * var(--glow-strength)) var(--meter-color, var(--accent));
+	transition: background-color var(--transition-slow);
 }
 
 /* Toasts — a stack centered at the bottom of the screen */
@@ -702,6 +660,7 @@ select {
 
 [data-slot='toast'] {
 	--y: calc(var(--toast-index) * -8px);
+	--glow-color: var(--neon-green);
 	position: absolute;
 	inset-inline: 0;
 	bottom: 0;
@@ -709,15 +668,20 @@ select {
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	gap: var(--space-sm);
 	overflow: hidden;
 	height: var(--toast-height);
 	padding: var(--space-md) var(--space-lg);
-	background: var(--accent);
-	color: white;
+	background: var(--card-solid);
+	color: var(--glow-color);
+	border: 1px solid var(--glow-color);
 	border-radius: var(--radius-md);
-	box-shadow: var(--shadow-lg);
+	box-shadow: var(--glow), var(--shadow-lg);
+	font-family: var(--font-mono);
 	font-size: var(--text-sm);
-	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	text-shadow: var(--text-glow);
 	text-align: center;
 	user-select: none;
 	translate: var(--toast-swipe-x, 0px) calc(var(--y) + var(--toast-swipe-y, 0px));
@@ -726,8 +690,21 @@ select {
 	transition-duration: 300ms;
 }
 
+[data-slot='toast']::before {
+	content: '>';
+	opacity: 0.6;
+}
+
+[data-slot='toast'][data-type='default'] {
+	--glow-color: var(--accent);
+}
+
 [data-slot='toast'][data-type='error'] {
-	background: var(--error);
+	--glow-color: var(--error);
+}
+
+[data-slot='toast'][data-type='error']::before {
+	content: '!';
 }
 
 [data-slot='toast']:not([data-front], [data-expanded]) {
@@ -763,51 +740,81 @@ select {
    Component Patterns
    ========================================================================== */
 
-/* Danger zone section */
-.danger-zone {
-	margin-top: var(--space-xl);
-	padding-top: var(--space-lg);
-	border-top: 1px solid var(--border);
+/* A beveled plate — the basic surface everything sits on */
+.panel {
+	position: relative;
+	background: var(--card-bg);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+	backdrop-filter: blur(8px);
+	box-shadow: var(--shadow-md);
 }
 
-.danger-zone h3 {
-	margin: 0 0 var(--space-md);
-	font-size: var(--text-xs);
-	color: var(--error);
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
-	font-weight: 600;
-}
-
-/* Toast notification */
-.toast {
+/* Targeting brackets on two corners of a panel */
+.brackets::before,
+.brackets::after {
+	content: '';
 	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
-	background: var(--accent);
-	color: white;
-	padding: var(--space-sm) var(--space-lg);
-	border-radius: var(--radius-md);
-	font-size: var(--text-sm);
-	font-weight: 600;
-	animation: fade-in-out 2s ease-in-out;
+	width: 14px;
+	height: 14px;
+	border: 2px solid var(--accent);
+	pointer-events: none;
+	corner-shape: round;
+	border-radius: 0;
+	filter: drop-shadow(0 0 calc(4px * var(--glow-strength)) var(--accent));
 }
 
-/* Progress bar */
-.progress-bar {
+.brackets::before {
+	top: -1px;
+	right: -1px;
+	border-width: 2px 2px 0 0;
+}
+
+.brackets::after {
+	bottom: -1px;
+	left: -1px;
+	border-width: 0 0 2px 2px;
+}
+
+/* Neon headline with a glitch on hover. Needs `data-text` to match the text */
+.glitch {
+	position: relative;
+	color: var(--text-primary);
+	text-shadow:
+		0 0 calc(8px * var(--glow-strength)) color-mix(in oklab, var(--accent) 70%, transparent),
+		0 0 calc(24px * var(--glow-strength)) color-mix(in oklab, var(--accent) 35%, transparent);
+}
+
+.glitch::before,
+.glitch::after {
+	/* Empty alt text keeps the copies out of the heading's accessible name */
+	content: attr(data-text) / '';
 	position: absolute;
-	bottom: 0;
-	left: 0;
-	right: 0;
-	height: 3px;
-	background: var(--border);
-	overflow: hidden;
+	inset: 0;
+	opacity: 0;
+	pointer-events: none;
 }
 
-.progress-bar-fill {
-	height: 100%;
-	background: var(--accent);
+.glitch::before {
+	color: var(--accent-secondary);
+	translate: -2px 0;
+}
+
+.glitch::after {
+	color: var(--accent);
+	translate: 2px 0;
+}
+
+:hover > .glitch::before,
+.glitch:hover::before {
+	opacity: 0.8;
+	animation: glitch-slice 0.9s steps(1) infinite;
+}
+
+:hover > .glitch::after,
+.glitch:hover::after {
+	opacity: 0.8;
+	animation: glitch-slice 0.9s steps(1) infinite reverse;
 }
 
 /* Divider with text */
@@ -816,6 +823,9 @@ select {
 	align-items: center;
 	margin: var(--space-xl) 0;
 	gap: var(--space-lg);
+	font-family: var(--font-mono);
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
 }
 
 .divider::before,
@@ -823,48 +833,111 @@ select {
 	content: '';
 	flex: 1;
 	height: 1px;
-	background: var(--border);
+	background: linear-gradient(90deg, transparent, var(--accent));
+}
+
+.divider::after {
+	background: linear-gradient(90deg, var(--accent), transparent);
 }
 
 .divider span {
 	color: var(--text-muted);
-	font-size: var(--text-sm);
+	font-size: var(--text-xs);
 }
 
-/* Status message */
-.status-message {
-	margin: var(--space-md) 0 0;
-	padding: var(--space-sm) var(--space-md);
-	background: var(--bg);
-	border-radius: var(--radius-md);
-	font-size: var(--text-sm);
-	color: var(--text-secondary);
+/* Danger zone section */
+.danger-zone {
+	position: relative;
+	margin-top: var(--space-xl);
+	padding-top: var(--space-lg);
+}
+
+.danger-zone::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	inset-inline: 0;
+	height: 4px;
+	background: repeating-linear-gradient(-45deg, var(--error) 0 8px, transparent 8px 16px);
+	opacity: 0.8;
+	corner-shape: round;
+	border-radius: 0;
+}
+
+.danger-zone h3 {
+	margin: 0 0 var(--space-md);
+	font-size: var(--text-xs);
+	color: var(--error);
+	letter-spacing: 0.2em;
+	text-shadow: var(--text-glow);
 }
 
 /* ==========================================================================
    Animations
    ========================================================================== */
 
-@keyframes fade-in-out {
-	0%,
-	100% {
-		opacity: 0;
+@keyframes glitch-slice {
+	0% {
+		clip-path: inset(10% 0 70% 0);
 	}
-	10%,
-	90% {
-		opacity: 1;
+	20% {
+		clip-path: inset(60% 0 10% 0);
+		translate: 3px 0;
+	}
+	40% {
+		clip-path: inset(30% 0 50% 0);
+		translate: -3px 0;
+	}
+	60% {
+		clip-path: inset(80% 0 5% 0);
+	}
+	80% {
+		clip-path: inset(0 0 85% 0);
+		translate: 2px 0;
+	}
+	100% {
+		clip-path: inset(45% 0 40% 0);
 	}
 }
 
-@keyframes spin {
-	to {
-		transform: rotate(360deg);
+/* An unstable sign: mostly on, with the odd stutter */
+@keyframes neon-flicker {
+	0%,
+	18%,
+	22%,
+	25%,
+	53%,
+	57%,
+	100% {
+		opacity: 1;
+	}
+	20%,
+	24%,
+	55% {
+		opacity: 0.35;
+	}
+}
+
+@keyframes cursor-blink {
+	50% {
+		opacity: 0;
 	}
 }
 
 /* ==========================================================================
-   Reduced Motion
+   Fallbacks & Reduced Motion
    ========================================================================== */
+
+/* Without corner-shape, radii would round off. Keep corners sharp-edged instead,
+   so it still reads as hardware rather than bubbles */
+@supports not (corner-shape: bevel) {
+	body {
+		--radius-sm: 2px;
+		--radius-md: 2px;
+		--radius-lg: 3px;
+		--radius-xl: 4px;
+	}
+}
 
 @media (prefers-reduced-motion: reduce) {
 	*,

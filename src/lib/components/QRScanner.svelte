@@ -182,8 +182,11 @@
 					Scan the QR code from your authenticator setup page
 				</DialogDescription>
 
-				<div class="scanner-container">
+				<div class="scanner-container brackets">
 					<div id="qr-reader" {@attach scanner}></div>
+					{#if !error}
+						<div class="laser" aria-hidden="true"></div>
+					{/if}
 					{#if !scanning && !error}
 						<div class="scanner-loading">
 							<span>Starting camera…</span>
@@ -196,7 +199,7 @@
 				{/if}
 			{/if}
 
-			<Button class="toggle-btn" onclick={toggleManualEntry}>
+			<Button class="toggle-btn secondary" onclick={toggleManualEntry}>
 				{#if manualEntry}
 					<QrCode size={20} aria-hidden="true" />
 					Scan QR Code Instead
@@ -211,29 +214,42 @@
 
 <style>
 	header {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		padding: 1rem 1.25rem;
-		border-bottom: 1px solid var(--border);
+	}
+
+	header::after {
+		content: '';
+		position: absolute;
+		inset: auto 0 0;
+		height: 1px;
+		background: linear-gradient(90deg, var(--accent), transparent);
+		corner-shape: round;
+		border-radius: 0;
 	}
 
 	header :global(h2) {
 		margin: 0;
-		font-size: 1.125rem;
-		color: var(--text-primary);
+		font-size: 1rem;
+		color: var(--accent);
+		text-shadow: var(--text-glow);
 	}
 
 	.scanner :global(.close-btn) {
 		padding: 0.5rem;
 		background: transparent;
+		border: none;
+		box-shadow: none;
 		color: var(--text-secondary);
 	}
 
 	.scanner :global(.close-btn:hover) {
-		background: var(--bg);
-		color: var(--text-primary);
-		opacity: 1;
+		background: color-mix(in oklab, var(--error) 14%, transparent);
+		color: var(--error);
+		box-shadow: none;
 	}
 
 	.scanner-content {
@@ -247,13 +263,49 @@
 		font-size: 0.9375rem;
 	}
 
+	/* A viewfinder, with a laser sweeping across it */
 	.scanner-container {
 		position: relative;
 		width: 100%;
 		aspect-ratio: 1;
-		background: var(--bg);
-		border-radius: 0.75rem;
+		background:
+			linear-gradient(var(--circuit-trace) 1px, transparent 1px) 0 0 / 24px 24px,
+			linear-gradient(90deg, var(--circuit-trace) 1px, transparent 1px) 0 0 / 24px 24px,
+			var(--input-bg);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
+	.scanner-container::before,
+	.scanner-container::after {
+		width: 24px;
+		height: 24px;
+	}
+
+	.scanner-container > :first-child {
 		overflow: hidden;
+		border-radius: var(--radius-lg);
+	}
+
+	.laser {
+		position: absolute;
+		inset-inline: 8%;
+		top: 8%;
+		height: 2px;
+		background: var(--accent);
+		box-shadow:
+			0 0 calc(8px * var(--glow-strength)) var(--accent),
+			0 0 calc(20px * var(--glow-strength)) var(--accent);
+		animation: sweep 3.5s ease-in-out infinite alternate;
+		pointer-events: none;
+		corner-shape: round;
+		border-radius: 0;
+	}
+
+	@keyframes sweep {
+		to {
+			top: 92%;
+		}
 	}
 
 	.scanner-container :global(#qr-reader) {
@@ -265,7 +317,6 @@
 		width: 100% !important;
 		height: 100% !important;
 		object-fit: cover;
-		border-radius: 0.75rem;
 	}
 
 	.scanner-container :global(#qr-reader__scan_region) {
@@ -282,6 +333,9 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		font-family: var(--font-mono);
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
 		color: var(--text-secondary);
 	}
 
@@ -308,16 +362,6 @@
 	.scanner :global(.toggle-btn) {
 		width: 100%;
 		padding: 0.75rem 1rem;
-		background: transparent;
-		border: 1px solid var(--border);
-		color: var(--text-secondary);
-		font-size: 0.9375rem;
 		margin-top: 1rem;
-	}
-
-	.scanner :global(.toggle-btn:hover) {
-		background: var(--bg);
-		color: var(--text-primary);
-		opacity: 1;
 	}
 </style>

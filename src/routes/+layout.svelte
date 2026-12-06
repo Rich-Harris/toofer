@@ -3,6 +3,7 @@
 	import favicon from '#lib/assets/favicon.png';
 	import Header from '#lib/components/Header.svelte';
 	import SettingsPanel from '#lib/components/SettingsPanel.svelte';
+	import CircuitBoard from '#lib/components/CircuitBoard.svelte';
 	import { SettingsDisclosure } from '#lib/components/settings-disclosure.ts';
 	import { colorScheme } from '#lib/color-scheme.ts';
 	import { settings } from '#lib/stores/accounts.svelte.ts';
@@ -14,10 +15,10 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<meta name="theme-color" content="#0f0f0f" />
 </svelte:head>
 
 <Preferences preferences={[colorScheme]}>
+	<CircuitBoard />
 	<SettingsDisclosure bind:open={settings.open}>
 		<Header />
 		<SettingsPanel />

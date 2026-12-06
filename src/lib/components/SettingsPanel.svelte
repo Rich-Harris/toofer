@@ -319,9 +319,27 @@
 
 <style>
 	.settings-panel {
-		background: var(--card-bg);
-		border-bottom: 1px solid var(--border);
+		position: relative;
 		padding: var(--space-lg);
+		background: color-mix(in oklab, var(--card-solid) 88%, transparent);
+		backdrop-filter: blur(10px);
+	}
+
+	.settings-panel::after {
+		content: '';
+		position: absolute;
+		inset: auto 0 0;
+		height: 1px;
+		background: linear-gradient(
+			90deg,
+			transparent,
+			var(--accent) 30%,
+			var(--accent) 70%,
+			transparent
+		);
+		box-shadow: 0 0 calc(10px * var(--glow-strength)) var(--accent);
+		corner-shape: round;
+		border-radius: 0;
 	}
 
 	.settings-content {
@@ -330,9 +348,16 @@
 	}
 
 	.settings-content h2 {
-		margin: 0 0 var(--space-lg);
-		font-size: var(--text-base);
-		color: var(--text-primary);
+		margin: 0 0 var(--space-md);
+		font-size: var(--text-sm);
+		letter-spacing: 0.2em;
+		color: var(--accent);
+		text-shadow: var(--text-glow);
+	}
+
+	.settings-content h2::before {
+		content: '// ';
+		color: var(--text-muted);
 	}
 
 	.settings-content :global(.setting-item) {
@@ -342,6 +367,7 @@
 		justify-content: space-between;
 		gap: var(--space-lg);
 		padding: var(--space-md) 0;
+		border-bottom: 1px dashed color-mix(in oklab, var(--border) 70%, transparent);
 	}
 
 	.setting-info {
@@ -353,6 +379,13 @@
 	.settings-content :global(.setting-label) {
 		font-weight: 500;
 		color: var(--text-primary);
+	}
+
+	.settings-content :global(.setting-label) {
+		font-family: var(--font-body);
+		font-size: var(--text-base);
+		letter-spacing: normal;
+		text-transform: none;
 	}
 
 	.settings-content :global(.setting-description) {

@@ -33,7 +33,9 @@
 		return vault.accounts.find((a) => a.secret === account.secret);
 	}
 
-	async function handleAddAccount(account: Account): Promise<{ added: boolean; duplicate: boolean; id: string }> {
+	async function handleAddAccount(
+		account: Account
+	): Promise<{ added: boolean; duplicate: boolean; id: string }> {
 		const existing = findDuplicate(account);
 		if (existing) {
 			return { added: false, duplicate: true, id: existing.id };
@@ -64,19 +66,17 @@
 {:else if !ready}
 	<!-- Loading state while checking vault status -->
 	<div class="loading-screen">
-		<div class="loading-card">
+		<div class="loading-card panel brackets">
 			<div class="logo">
 				<Logo size={48} />
-				<h1>Toofer</h1>
+				<h1 class="glitch" data-text="Toofer">Toofer</h1>
 			</div>
-			<div class="loading-spinner"></div>
+			<div class="loading-spinner" aria-hidden="true"></div>
+			<p class="loading-text">Initializing</p>
 		</div>
 	</div>
 {:else}
-	<UnlockScreen
-		onUnlock={handleUnlock}
-		onCreateVault={handleCreateVault}
-	/>
+	<UnlockScreen onUnlock={handleUnlock} onCreateVault={handleCreateVault} />
 {/if}
 
 <style>
@@ -89,13 +89,10 @@
 	}
 
 	.loading-card {
-		background: var(--card-bg);
-		border-radius: var(--radius-lg);
-		corner-shape: squircle;
 		padding: 2rem;
 		width: 100%;
 		max-width: 400px;
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+		border-radius: var(--radius-xl);
 		text-align: center;
 	}
 
@@ -110,17 +107,32 @@
 	h1 {
 		margin: 0;
 		font-size: 2rem;
-		color: var(--text-primary);
 	}
 
+	/* With beveled corners, a 50% radius makes a diamond */
 	.loading-spinner {
-		width: 32px;
-		height: 32px;
+		width: 28px;
+		height: 28px;
 		margin: 0 auto;
-		border: 3px solid var(--border);
+		border: 2px solid var(--border);
 		border-top-color: var(--accent);
 		border-radius: 50%;
-		animation: spin 0.8s linear infinite;
+		animation: spin 1.2s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+	}
+
+	.loading-text {
+		margin: var(--space-lg) 0 0;
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: var(--neon-green);
+		text-shadow: var(--text-glow);
+	}
+
+	.loading-text::after {
+		content: '...';
+		animation: cursor-blink 1s steps(1) infinite;
 	}
 
 	@keyframes spin {
@@ -132,8 +144,6 @@
 	@media (prefers-reduced-motion: reduce) {
 		.loading-spinner {
 			animation: none;
-			border-top-color: var(--border);
-			opacity: 0.6;
 		}
 	}
 </style>
