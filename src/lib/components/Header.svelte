@@ -2,7 +2,9 @@
 	import { goto } from '$app/navigation';
 	import ThemeToggle from './ThemeToggle.svelte';
 	import Logo from './Logo.svelte';
-	import { vault, settings } from '#lib/stores/accounts.svelte.ts';
+	import { vault } from '#lib/stores/accounts.svelte.ts';
+	import { SettingsTrigger } from './settings-disclosure.ts';
+	import { Button } from '@ui-sdk/svelte/button';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Lock from '@lucide/svelte/icons/lock';
 
@@ -21,13 +23,13 @@
 			</a>
 			<div class="header-actions">
 				<ThemeToggle />
-				<button class="icon" onclick={() => settings.toggle()} aria-label="Settings">
-					<Settings size={20} />
-				</button>
-				<button class="secondary" onclick={handleLock}>
-					<Lock size={20} />
+				<SettingsTrigger class="icon" aria-label="Settings">
+					<Settings size={20} aria-hidden="true" />
+				</SettingsTrigger>
+				<Button class="secondary" onclick={handleLock}>
+					<Lock size={20} aria-hidden="true" />
 					Lock
-				</button>
+				</Button>
 			</div>
 		</div>
 	</header>
