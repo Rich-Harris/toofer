@@ -4,8 +4,8 @@
 	"description": "Secure two-factor authentication app",
 	"start_url": "/",
 	"display": "standalone",
-	"background_color": "#0f0f0f",
-	"theme_color": "#fbb03b",
+	"background_color": "#03050a",
+	"theme_color": "#03050a",
 	"icons": [
 		{
 			"src": "/icon-512.png",
