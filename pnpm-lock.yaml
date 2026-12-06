@@ -11,6 +11,12 @@ importers:
       '@lucide/svelte':
         specifier: ^1.88.0
         version: 1.88.0(svelte@5.60.2)
+      '@ui-sdk/core':
+        specifier: 0.1.0-beta.24
+        version: 0.1.0-beta.24
+      '@ui-sdk/svelte':
+        specifier: 0.1.0-beta.24
+        version: 0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(svelte@5.60.2)
       html5-qrcode:
         specifier: ^2.3.8
         version: 2.3.8
@@ -271,6 +277,15 @@ packages:
 
   '@types/qrcode@1.5.6':
     resolution: {integrity: sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==}
+
+  '@ui-sdk/core@0.1.0-beta.24':
+    resolution: {integrity: sha512-TuWtM1As1YzkciHUqEgdNho7KbhPYa23LDHAHZTc+Yo+epnKhEYP9EHJxHJaBc0DNqzkAueF+cnNnWSebCIKTQ==}
+
+  '@ui-sdk/svelte@0.1.0-beta.24':
+    resolution: {integrity: sha512-VNHYO/npisyTYitb7oAkfzTXEV1NU8rbcU3am1UJRPFrcwCb8HZ1vF/i4QGHJ88QY6k935G+4tCYQoin+1yTSQ==}
+    peerDependencies:
+      '@ui-sdk/core': ^0.1.0-beta.24
+      svelte: '>=5.33'
 
   '@vercel/nft@1.11.20':
     resolution: {integrity: sha512-3Mab+fzJNKt+a4qwEYLDHasoAmjien7FlOKAIoDA9ZgJkTKc126jb9GXDQqtnVsDBS/34ZSqLRw00f0Vspb/tw==}
@@ -1085,6 +1100,13 @@ snapshots:
   '@types/qrcode@1.5.6':
     dependencies:
       '@types/node': 26.6.11
+
+  '@ui-sdk/core@0.1.0-beta.24': {}
+
+  '@ui-sdk/svelte@0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(svelte@5.60.2)':
+    dependencies:
+      '@ui-sdk/core': 0.1.0-beta.24
+      svelte: 5.60.2
 
   '@vercel/nft@1.11.20':
     dependencies:
