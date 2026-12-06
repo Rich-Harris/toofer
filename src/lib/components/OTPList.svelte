@@ -123,10 +123,20 @@
 		font-weight: 600;
 	}
 
+	/* A slot waiting for another card */
 	main :global(.add-account-btn) {
 		width: 100%;
 		padding: 1rem;
-		border-radius: 0.75rem;
+		background: transparent;
+		border: 1px dashed var(--accent);
+		color: var(--accent);
+		box-shadow: none;
+		text-shadow: var(--text-glow);
+	}
+
+	main :global(.add-account-btn:hover) {
+		background: color-mix(in oklab, var(--accent) 10%, transparent);
+		border-style: solid;
 	}
 
 	main :global(.add-first-btn) {
@@ -161,7 +171,16 @@
 
 	.empty-icon {
 		margin-bottom: 1rem;
-		opacity: 0.5;
+		color: var(--accent);
+		filter: drop-shadow(0 0 calc(10px * var(--glow-strength)) var(--accent));
+		animation: neon-flicker 4s linear infinite;
+	}
+
+	.empty-state > p:first-of-type {
+		font-family: var(--font-display);
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--text-primary);
 	}
 
 	.empty-state p {

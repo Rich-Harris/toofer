@@ -4,6 +4,7 @@
 	import { saveVault } from '#lib/storage.ts';
 	import { generateTOTP, getTimeRemaining, getProgress } from '#lib/totp.ts';
 	import { accountToOTPAuthURI } from '#lib/otpauth.ts';
+	import { issuerNeon } from '#lib/neon.ts';
 	import { hasBiometricCredential, authenticateWithBiometric } from '#lib/webauthn.ts';
 	import QRCode from 'qrcode';
 	import type { Account } from '#lib/types.ts';
@@ -229,7 +230,7 @@
 <div class="account-detail">
 	{#if account}
 		<header class="account-header">
-			<div class="issuer-icon" aria-hidden="true">
+			<div class="issuer-icon" style:--chip={issuerNeon(account.issuer)} aria-hidden="true">
 				{account.issuer.charAt(0)}
 			</div>
 			<div class="account-info">
@@ -243,7 +244,7 @@
 							onblur={saveIssuer}
 						/>
 					{:else}
-						<h1 class="issuer-name">{account.issuer}</h1>
+						<h1 class="issuer-name glitch" data-text={account.issuer}>{account.issuer}</h1>
 						<Button
 							class="edit-icon-btn"
 							onclick={() => (editingIssuer = true)}
@@ -277,8 +278,13 @@
 		</header>
 
 		<main>
-			<Button class="otp-display" onclick={copyOTP} aria-label="Copy code to clipboard">
-				<span class="otp-value" class:expiring={timeRemaining <= 5}>
+			<Button
+				class="otp-display brackets {timeRemaining <= 5 ? 'expiring' : ''}"
+				onclick={copyOTP}
+				aria-label="Copy code to clipboard"
+			>
+				<span class="otp-label" aria-hidden="true">Access code // tap to copy</span>
+				<span class="otp-value">
 					{formatOTP(otp)}
 				</span>
 				<Meter
@@ -295,7 +301,7 @@
 				</Meter>
 			</Button>
 
-			<div class="qr-card">
+			<div class="qr-card panel">
 				<h2>Export Account</h2>
 				{#if exportUnlocked}
 					<p>Scan this QR code to add this account to another device</p>
@@ -314,7 +320,7 @@
 						/>
 						<div class="export-auth-actions">
 							<Button
-								class="cancel-btn"
+								class="cancel-btn secondary"
 								onclick={() => (showExportAuth = false)}
 								disabled={exportLoading}
 							>
@@ -326,7 +332,7 @@
 						</div>
 						{#if biometricAvailable}
 							<Button
-								class="biometric-btn"
+								class="biometric-btn secondary"
 								onclick={handleExportBiometric}
 								disabled={exportLoading}
 							>
@@ -347,10 +353,10 @@
 				{/if}
 			</div>
 
-			<div class="danger-zone">
+			<div class="danger-zone panel">
 				<h2>Danger Zone</h2>
 				<AlertDialog>
-					<AlertDialogTrigger class="delete-btn">
+					<AlertDialogTrigger class="delete-btn danger-outline">
 						<Trash2 size={16} aria-hidden="true" />
 						Delete Account
 					</AlertDialogTrigger>
@@ -394,15 +400,20 @@
 	.issuer-icon {
 		width: 56px;
 		height: 56px;
-		background: var(--accent);
-		border-radius: 14px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-weight: 600;
-		color: white;
-		font-size: 1.5rem;
 		flex-shrink: 0;
+		background: color-mix(in oklab, var(--chip) 10%, var(--input-bg));
+		border: 1px solid var(--chip);
+		border-radius: 14px 4px;
+		color: var(--chip);
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 1.5rem;
+		text-shadow: var(--text-glow);
+		box-shadow: 0 0 calc(12px * var(--glow-strength))
+			color-mix(in oklab, var(--chip) 35%, transparent);
 	}
 
 	.account-info {
@@ -422,14 +433,14 @@
 	.issuer-name {
 		margin: 0;
 		font-size: 1.25rem;
-		font-weight: 600;
-		color: var(--text-primary);
+		font-weight: 700;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.account-name {
+		font-family: var(--font-mono);
 		font-size: 0.9375rem;
 		color: var(--text-secondary);
 		overflow: hidden;
@@ -442,7 +453,8 @@
 		height: 28px;
 		padding: 0;
 		background: transparent;
-		border-radius: 6px;
+		border: none;
+		box-shadow: none;
 		color: var(--text-muted);
 		opacity: 0;
 		transition:
@@ -458,25 +470,27 @@
 	}
 
 	.account-detail :global(.edit-icon-btn:hover) {
-		background: var(--border);
-		color: var(--text-primary);
+		background: color-mix(in oklab, var(--accent) 12%, transparent);
+		color: var(--accent);
+		box-shadow: none;
 	}
 
 	.account-detail :global(.edit-input) {
 		flex: 1;
 		min-width: 0;
 		padding: 0.375rem 0.625rem;
-		border: 1px solid var(--accent);
-		border-radius: 6px;
-		font-family: inherit;
+		border-color: var(--accent);
 	}
 
 	.account-detail :global(.issuer-input) {
-		font-size: 1.25rem;
-		font-weight: 600;
+		font-family: var(--font-display);
+		font-size: 1.125rem;
+		font-weight: 700;
+		text-transform: uppercase;
 	}
 
 	.account-detail :global(.name-input) {
+		font-family: var(--font-mono);
 		font-size: 0.9375rem;
 	}
 
@@ -491,61 +505,85 @@
 		gap: 1.5rem;
 	}
 
+	/* The code itself: a big phosphor readout in a targeting frame */
 	main :global(.otp-display) {
-		display: block;
-		width: 100%;
-		background: var(--card-bg);
-		border: 1px solid var(--border);
-		border-radius: 1rem;
-		padding: 2rem;
-		text-align: center;
+		--meter-color: var(--accent);
 		position: relative;
-		overflow: hidden;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-sm);
+		width: 100%;
+		padding: 1.5rem 2rem 2.25rem;
+		background: var(--card-bg);
+		border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--border));
+		border-radius: var(--radius-xl);
+		backdrop-filter: blur(8px);
+		box-shadow: var(--shadow-md);
+		color: var(--text-primary);
+		text-transform: none;
+		letter-spacing: normal;
 		transition:
-			transform 0.15s,
-			box-shadow 0.15s;
+			border-color var(--transition-base),
+			box-shadow var(--transition-base);
 	}
 
 	main :global(.otp-display:hover) {
-		opacity: 1;
-		transform: translateY(-2px);
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+		border-color: var(--accent);
+		box-shadow: var(--glow), var(--shadow-md);
 	}
 
-	main :global(.otp-display:active) {
-		transform: translateY(0);
+	main :global(.otp-display.expiring) {
+		--meter-color: var(--error);
+		--glow-color: var(--error);
+		border-color: color-mix(in oklab, var(--error) 60%, var(--border));
+	}
+
+	.otp-label {
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: var(--text-muted);
 	}
 
 	.otp-value {
-		font-family: 'SF Mono', 'Fira Code', monospace;
-		font-size: 2.5rem;
-		font-weight: 600;
-		letter-spacing: 0.1em;
-		color: var(--text-primary);
+		font-family: var(--font-mono);
+		font-size: 3.25rem;
+		line-height: 1;
+		letter-spacing: 0.12em;
+		color: var(--neon-green);
+		text-shadow:
+			var(--text-glow),
+			0 0 calc(24px * var(--glow-strength)) color-mix(in oklab, var(--neon-green) 40%, transparent);
 		font-variant-numeric: tabular-nums;
-		transition: color 0.3s;
+		transition: color var(--transition-slow);
+	}
+
+	main :global(.otp-display.expiring .otp-value) {
+		color: var(--error);
+		animation: neon-flicker 2.5s linear infinite;
 	}
 
 	main :global(.timer-bar) {
 		position: absolute;
-		bottom: 0;
-		left: 0;
-		right: 0;
+		bottom: 1rem;
+		left: 2rem;
+		right: 2rem;
 		height: 4px;
+		mask-image: repeating-linear-gradient(90deg, black 0 8px, transparent 8px 11px);
 	}
 
 	.qr-card {
-		background: var(--card-bg);
-		border: 1px solid var(--border);
-		border-radius: 1rem;
 		padding: 1.5rem;
 		text-align: center;
 	}
 
 	.qr-card h2 {
 		margin: 0 0 0.5rem;
-		font-size: 1rem;
-		color: var(--text-primary);
+		font-size: 0.875rem;
+		letter-spacing: 0.16em;
+		color: var(--accent);
+		text-shadow: var(--text-glow);
 	}
 
 	.qr-card > p {
@@ -554,21 +592,20 @@
 		color: var(--text-secondary);
 	}
 
+	/* The QR code stays black on white, so cameras can read it */
 	.qr-card :global(.qr-code) {
 		display: inline-block;
 		padding: 0.75rem;
 		background: white;
-		border: 1px solid var(--border);
-		border-radius: 0.75rem;
+		border: 2px solid var(--accent);
+		border-radius: var(--radius-md);
 		transition:
 			transform 0.15s,
 			box-shadow 0.15s;
 	}
 
 	.qr-card :global(.qr-code:hover) {
-		opacity: 1;
 		transform: scale(1.02);
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 	}
 
 	.qr-card :global(.qr-code:active) {
@@ -599,23 +636,6 @@
 
 	.qr-card :global(:is(.cancel-btn, .save-btn)) {
 		flex: 1;
-		padding: 0.75rem 1rem;
-	}
-
-	.qr-card :global(:is(.cancel-btn, .biometric-btn)) {
-		background: transparent;
-		border: 1px solid var(--border);
-		color: var(--text-secondary);
-	}
-
-	.qr-card :global(:is(.cancel-btn, .biometric-btn):hover:not(:disabled)) {
-		background: var(--border);
-		color: var(--text-primary);
-		opacity: 1;
-	}
-
-	.qr-card :global(.biometric-btn) {
-		padding: 0.75rem 1rem;
 	}
 
 	.qr-card :global(.reveal-btn) {
@@ -631,29 +651,22 @@
 	}
 
 	.danger-zone {
-		background: var(--card-bg);
-		border: 1px solid var(--error);
-		border-radius: 1rem;
-		padding: 1.5rem;
+		margin-top: 0;
+		padding: 1.75rem 1.5rem 1.5rem;
+		border-color: color-mix(in oklab, var(--error) 50%, var(--border));
+		overflow: hidden;
 	}
 
 	.danger-zone h2 {
 		margin: 0 0 1rem;
-		font-size: 0.875rem;
+		font-size: 0.75rem;
 		color: var(--error);
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
+		letter-spacing: 0.2em;
+		text-shadow: var(--text-glow);
 	}
 
-	.danger-zone :global(.delete-btn) {
-		padding: 0.75rem 1rem;
-		background: var(--error);
-	}
-
-	/* Reduced motion */
 	@media (prefers-reduced-motion: reduce) {
-		.account-detail :global(:is(.edit-icon-btn, .otp-display, .qr-code)),
-		.otp-value {
+		.account-detail :global(:is(.edit-icon-btn, .otp-display, .qr-code)) {
 			transition: none;
 		}
 	}

@@ -19,7 +19,7 @@
 		<div class="header-content">
 			<a href="/" class="logo">
 				<Logo size={32} />
-				<h1>Toofer</h1>
+				<h1 class="glitch" data-text="Toofer">Toofer</h1>
 			</a>
 			<div class="header-actions">
 				<ThemeToggle />
@@ -37,12 +37,28 @@
 
 <style>
 	header {
-		background: var(--card-bg);
-		border-bottom: 1px solid var(--border);
-		padding: var(--space-lg);
 		position: sticky;
 		top: 0;
 		z-index: 10;
+		padding: var(--space-md) var(--space-lg);
+		background: color-mix(in oklab, var(--card-solid) 80%, transparent);
+		backdrop-filter: blur(10px) saturate(1.4);
+	}
+
+	/* A neon rule along the bottom edge */
+	header::after {
+		content: '';
+		position: absolute;
+		inset: auto 0 0;
+		height: 1px;
+		background: linear-gradient(
+			90deg,
+			transparent,
+			var(--accent) 20%,
+			var(--accent-secondary) 80%,
+			transparent
+		);
+		box-shadow: 0 0 calc(10px * var(--glow-strength)) var(--accent);
 	}
 
 	.header-content {
@@ -64,7 +80,7 @@
 	h1 {
 		margin: 0;
 		font-size: var(--text-xl);
-		color: var(--text-primary);
+		font-weight: 800;
 	}
 
 	.header-actions {
