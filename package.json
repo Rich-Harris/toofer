@@ -18,23 +18,27 @@
 		"test:e2e:ui": "playwright test --ui"
 	},
 	"devDependencies": {
-		"@playwright/test": "^1.57.0",
-		"@sveltejs/adapter-vercel": "^6.2.0",
-		"@sveltejs/kit": "^2.55.0",
-		"@sveltejs/vite-plugin-svelte": "^6.2.4",
+		"@playwright/test": "^1.65.2",
+		"@sveltejs/adapter-vercel": "^7.0.5",
+		"@sveltejs/kit": "^3.5.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@types/qrcode": "^1.5.6",
-		"prettier": "^3.7.4",
-		"prettier-plugin-svelte": "^3.4.0",
-		"svelte": "^5.53.13",
-		"svelte-check": "^4.3.4",
-		"typescript": "^5.9.3",
-		"vite": "^7.2.6",
-		"vite-plugin-devtools-json": "^1.0.0",
-		"vitest": "^4.0.17"
+		"prettier": "^3.10.2",
+		"prettier-plugin-svelte": "^4.2.0",
+		"svelte": "^5.60.2",
+		"svelte-check": "^4.7.9",
+		"typescript": "^6.0.3",
+		"vite": "^8.4.1",
+		"vite-plugin-devtools-json": "^1.1.2",
+		"vitest": "^5.1.2"
 	},
 	"dependencies": {
-		"@lucide/svelte": "^0.562.0",
+		"@lucide/svelte": "^1.88.0",
 		"html5-qrcode": "^2.3.8",
 		"qrcode": "^1.5.4"
+	},
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
 	}
 }

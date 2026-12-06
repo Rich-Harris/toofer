@@ -1,14 +1,14 @@
 <script lang="ts">
-	import type { Account } from '$lib/types';
+	import type { Account } from '#lib/types.ts';
 	import {
 		isPlatformAuthenticatorAvailable,
 		hasBiometricCredential,
 		registerBiometric,
 		removeBiometricCredential
-	} from '$lib/webauthn';
-	import { parseOTPAuthURI, otpAuthToAccount, isValidOTPAuthURI, accountToOTPAuthURI } from '$lib/otpauth';
-	import { saveVault, deleteVault, getVaultInfo, renameVault } from '$lib/storage';
-	import { vault, settings } from '$lib/stores/accounts.svelte';
+	} from '#lib/webauthn.ts';
+	import { parseOTPAuthURI, otpAuthToAccount, isValidOTPAuthURI, accountToOTPAuthURI } from '#lib/otpauth.ts';
+	import { saveVault, deleteVault, getVaultInfo, renameVault } from '#lib/storage.ts';
+	import { vault, settings } from '#lib/stores/accounts.svelte.ts';
 	import Check from '@lucide/svelte/icons/check';
 	import X from '@lucide/svelte/icons/x';
 	import SquarePen from '@lucide/svelte/icons/square-pen';

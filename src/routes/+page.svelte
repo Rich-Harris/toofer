@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { Account } from '$lib/types';
-	import { saveVault, loadVault, createVault } from '$lib/storage';
-	import { vault } from '$lib/stores/accounts.svelte';
-	import UnlockScreen from '$lib/components/UnlockScreen.svelte';
-	import OTPList from '$lib/components/OTPList.svelte';
-	import Logo from '$lib/components/Logo.svelte';
+	import type { Account } from '#lib/types.ts';
+	import { saveVault, loadVault, createVault } from '#lib/storage.ts';
+	import { vault } from '#lib/stores/accounts.svelte.ts';
+	import UnlockScreen from '#lib/components/UnlockScreen.svelte';
+	import OTPList from '#lib/components/OTPList.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 
 	// Initialize as null to indicate "checking" state, preventing layout shift
 	let ready = $state<boolean>(false);

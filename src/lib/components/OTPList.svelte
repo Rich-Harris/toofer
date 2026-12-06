@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import type { Account } from '$lib/types';
+	import type { Account } from '#lib/types.ts';
 	import AccountCard from './AccountCard.svelte';
 	import QRScanner from './QRScanner.svelte';
 	import Lock from '@lucide/svelte/icons/lock';

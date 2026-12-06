@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import ThemeToggle from './ThemeToggle.svelte';
 	import Logo from './Logo.svelte';
-	import { vault, settings } from '$lib/stores/accounts.svelte';
+	import { vault, settings } from '#lib/stores/accounts.svelte.ts';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Lock from '@lucide/svelte/icons/lock';
 
