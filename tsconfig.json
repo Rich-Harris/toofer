@@ -1,9 +1,9 @@
 {
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
-		"rewriteRelativeImportExtensions": true,
 		"sourceMap": true,
 		"strict": true
 	},
-	"include": ["src", "vite.config.ts", "playwright.config.ts"]
+	"include": ["src", "vite.config.ts", "playwright.config.ts"],
+	"exclude": ["src/service-worker"]
 }
