@@ -3,8 +3,11 @@
 	import type { Account } from '#lib/types.ts';
 	import AccountCard from './AccountCard.svelte';
 	import QRScanner from './QRScanner.svelte';
+	import { SortableHandle, SortableItem, SortableList } from './sortable-list.ts';
+	import { Dialog, DialogTrigger } from '@ui-sdk/svelte/dialog';
 	import Lock from '@lucide/svelte/icons/lock';
 	import Plus from '@lucide/svelte/icons/plus';
+	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 
 	let {
 		accounts,
@@ -17,8 +20,9 @@
 	} = $props();
 
 	let showScanner = $state(false);
-	let draggedIndex = $state<number | null>(null);
-	let dragOverIndex = $state<number | null>(null);
+
+	let accountsById = $derived(new Map(accounts.map((account) => [account.id, account])));
+	let order = $derived(accounts.map((account) => account.id));
 
 	async function handleScan(account: Account) {
 		showScanner = false;
@@ -26,93 +30,70 @@
 		goto(`/account/${result.id}`);
 	}
 
-	function handleDragStart(e: DragEvent, index: number) {
-		draggedIndex = index;
-		if (e.dataTransfer) {
-			e.dataTransfer.effectAllowed = 'move';
-			e.dataTransfer.setData('text/plain', String(index));
-		}
+	function handleReorder(ids: string[]) {
+		onReorderAccounts(ids.map((id) => accountsById.get(id)!));
 	}
 
-	function handleDragOver(e: DragEvent, index: number) {
-		e.preventDefault();
-		if (e.dataTransfer) {
-			e.dataTransfer.dropEffect = 'move';
-		}
-		dragOverIndex = index;
-	}
-
-	function handleDragLeave() {
-		dragOverIndex = null;
-	}
-
-	function handleDrop(e: DragEvent, dropIndex: number) {
-		e.preventDefault();
-		if (draggedIndex === null || draggedIndex === dropIndex) {
-			draggedIndex = null;
-			dragOverIndex = null;
-			return;
-		}
-
-		const reordered = [...accounts];
-		const [removed] = reordered.splice(draggedIndex, 1);
-		reordered.splice(dropIndex, 0, removed);
-		onReorderAccounts(reordered);
-
-		draggedIndex = null;
-		dragOverIndex = null;
-	}
-
-	function handleDragEnd() {
-		draggedIndex = null;
-		dragOverIndex = null;
+	function label(id: string) {
+		const account = accountsById.get(id);
+		return account && `${account.issuer} (${account.name})`;
 	}
 </script>
 
-<div class="otp-list">
-	<main>
-		{#if accounts.length === 0}
-			<div class="empty-state">
-				<div class="empty-icon">
-					<Lock size={48} strokeWidth={1.5} />
-				</div>
-				<p>No accounts yet</p>
-				<p class="hint">Scan a QR code to add your first 2FA account</p>
-				<button class="add-first-btn" onclick={() => (showScanner = true)}>
-					<Plus size={20} />
-					Add Account
-				</button>
-			</div>
-		{:else}
-			<div class="accounts">
-				{#each accounts as account, index (account.id)}
-					<div
-						class="account-item"
-						class:dragging={draggedIndex === index}
-						class:drag-over={dragOverIndex === index && draggedIndex !== index}
-						draggable="true"
-						ondragstart={(e) => handleDragStart(e, index)}
-						ondragover={(e) => handleDragOver(e, index)}
-						ondragleave={handleDragLeave}
-						ondrop={(e) => handleDrop(e, index)}
-						ondragend={handleDragEnd}
-						role="listitem"
-					>
-							<AccountCard {account} />
+<Dialog bind:open={showScanner}>
+	<div class="otp-list">
+		<main>
+			{#if accounts.length === 0}
+				<div class="empty-state">
+					<div class="empty-icon">
+						<Lock size={48} strokeWidth={1.5} aria-hidden="true" />
 					</div>
-				{/each}
-				<button class="add-account-btn" onclick={() => (showScanner = true)}>
-					<Plus size={20} />
-					Add Account
-				</button>
-			</div>
-		{/if}
-	</main>
-</div>
+					<p>No accounts yet</p>
+					<p class="hint">Scan a QR code to add your first 2FA account</p>
+					<DialogTrigger class="add-first-btn">
+						<Plus size={20} aria-hidden="true" />
+						Add Account
+					</DialogTrigger>
+				</div>
+			{:else}
+				<div class="accounts">
+					<p id="reorder-instructions" class="visually-hidden">
+						To reorder an account, press Space or Enter on its handle, move it with the arrow keys,
+						then press Space or Enter again to drop it. Escape cancels.
+					</p>
+					<SortableList class="account-list" value={order} {label} onValueChange={handleReorder}>
+						{#snippet children(state)}
+							{#each state.order as id (id)}
+								{@const account = accountsById.get(id)}
+								{#if account}
+									<SortableItem value={id} class="account-item">
+										<AccountCard {account}>
+											{#snippet handle()}
+												<SortableHandle
+													value={id}
+													class="drag-handle"
+													aria-describedby="reorder-instructions"
+												>
+													<GripVertical size={18} aria-hidden="true" />
+												</SortableHandle>
+											{/snippet}
+										</AccountCard>
+									</SortableItem>
+								{/if}
+							{/each}
+						{/snippet}
+					</SortableList>
+					<DialogTrigger class="add-account-btn">
+						<Plus size={20} aria-hidden="true" />
+						Add Account
+					</DialogTrigger>
+				</div>
+			{/if}
+		</main>
+	</div>
 
-{#if showScanner}
-	<QRScanner onScan={handleScan} onClose={() => (showScanner = false)} />
-{/if}
+	<QRScanner onScan={handleScan} />
+</Dialog>
 
 <style>
 	.otp-list {
@@ -129,60 +110,47 @@
 		width: 100%;
 	}
 
-	.accounts {
+	.accounts,
+	.accounts :global(.account-list) {
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
 	}
 
-	.add-account-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
+	main :global(:is(.add-account-btn, .add-first-btn)) {
 		gap: 0.5rem;
-		width: 100%;
-		padding: 1rem;
-		background: var(--accent);
-		border: none;
-		border-radius: 0.75rem;
-		color: white;
 		font-size: 1rem;
 		font-weight: 600;
-		cursor: pointer;
-		transition: opacity 0.2s;
 	}
 
-	.add-account-btn:hover {
-		opacity: 0.9;
+	main :global(.add-account-btn) {
+		width: 100%;
+		padding: 1rem;
+		border-radius: 0.75rem;
 	}
 
-	.account-item {
+	main :global(.add-first-btn) {
+		display: inline-flex;
+		margin-top: 1.5rem;
+		padding: 0.75rem 1.25rem;
+	}
+
+	/* An item being dragged follows the pointer while the others make room */
+	.accounts :global(.account-item) {
 		position: relative;
-		cursor: grab;
-		transition: opacity 0.2s, transform 0.2s;
+		transition: translate 0.2s;
 	}
 
-	.account-item:active {
-		cursor: grabbing;
+	.accounts :global(.account-item[data-dragging]) {
+		z-index: 1;
+		translate: var(--drag-x, 0) var(--drag-y, 0);
+		transition: none;
 	}
 
-	.account-item.dragging {
-		opacity: 0.5;
-	}
-
-	.account-item.drag-over {
-		transform: translateY(4px);
-	}
-
-	.account-item.drag-over::before {
-		content: '';
-		position: absolute;
-		top: -4px;
-		left: 0;
-		right: 0;
-		height: 2px;
-		background: var(--accent);
-		border-radius: 1px;
+	.accounts :global(.account-item[data-moving] .account-card) {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+		box-shadow: var(--shadow-lg);
 	}
 
 	.empty-state {
@@ -206,40 +174,9 @@
 		color: var(--text-muted);
 	}
 
-	.add-first-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		margin-top: 1.5rem;
-		padding: 0.75rem 1.25rem;
-		background: var(--accent);
-		color: white;
-		border: none;
-		border-radius: 0.5rem;
-		font-size: 1rem;
-		font-weight: 600;
-		cursor: pointer;
-		transition: opacity 0.2s;
-	}
-
-	.add-first-btn:hover {
-		opacity: 0.9;
-	}
-
-	/* Focus visible for all buttons */
-	.add-first-btn:focus-visible,
-	.add-account-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
-	/* Reduced motion */
 	@media (prefers-reduced-motion: reduce) {
-		.add-first-btn,
-		.add-account-btn,
-		.account-item {
+		.accounts :global(.account-item) {
 			transition: none;
-			animation: none;
 		}
 	}
 </style>

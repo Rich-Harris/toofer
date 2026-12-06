@@ -2,13 +2,23 @@
 	import type { Html5Qrcode } from 'html5-qrcode';
 	import { parseOTPAuthURI, otpAuthToAccount, isValidOTPAuthURI } from '#lib/otpauth.ts';
 	import type { Account } from '#lib/types.ts';
+	import {
+		DialogBackdrop,
+		DialogClose,
+		DialogContent,
+		DialogDescription,
+		DialogTitle
+	} from '@ui-sdk/svelte/dialog';
+	import { Button } from '@ui-sdk/svelte/button';
+	import { Field, FieldLabel } from '@ui-sdk/svelte/field';
+	import { Input } from '@ui-sdk/svelte/input';
 	import X from '@lucide/svelte/icons/x';
 	import QrCode from '@lucide/svelte/icons/qr-code';
 	import SquarePen from '@lucide/svelte/icons/square-pen';
 
-	let { onScan, onClose }: { onScan: (account: Account) => void; onClose: () => void } = $props();
+	/** Rendered inside a <Dialog>, which owns the open state, focus and dismissal */
+	let { onScan }: { onScan: (account: Account) => void } = $props();
 
-	let modalRef: HTMLDivElement | undefined = $state();
 	let html5Qrcode: Html5Qrcode | null = null;
 	let error = $state('');
 	let scanning = $state(false);
@@ -19,48 +29,6 @@
 	let manualIssuer = $state('');
 	let manualName = $state('');
 	let manualSecret = $state('');
-
-	// Focus trap and keyboard handling for modal
-	$effect(() => {
-		if (!modalRef) return;
-
-		const focusableSelector =
-			'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
-		const previouslyFocused = document.activeElement as HTMLElement;
-
-		// Focus first focusable element
-		const firstFocusable = modalRef.querySelector<HTMLElement>(focusableSelector);
-		firstFocusable?.focus();
-
-		function handleKeyDown(e: KeyboardEvent) {
-			if (e.key === 'Escape') {
-				e.preventDefault();
-				onClose();
-				return;
-			}
-
-			if (e.key !== 'Tab' || !modalRef) return;
-
-			const focusables = modalRef.querySelectorAll<HTMLElement>(focusableSelector);
-			const first = focusables[0];
-			const last = focusables[focusables.length - 1];
-
-			if (e.shiftKey && document.activeElement === first) {
-				e.preventDefault();
-				last?.focus();
-			} else if (!e.shiftKey && document.activeElement === last) {
-				e.preventDefault();
-				first?.focus();
-			}
-		}
-
-		document.addEventListener('keydown', handleKeyDown);
-
-		return () => {
-			document.removeEventListener('keydown', handleKeyDown);
-			previouslyFocused?.focus();
-		};
-	});
 
 	function scanner(node: HTMLElement) {
 		error = '';
@@ -155,125 +123,93 @@
 
 	function toggleManualEntry() {
 		manualEntry = !manualEntry;
+		error = '';
 	}
 </script>
 
-<div
-	class="scanner-overlay"
-	onclick={(e) => e.target === e.currentTarget && onClose()}
-	onkeydown={(e) => e.key === 'Escape' && onClose()}
-	role="presentation"
->
-	<div class="scanner-modal" bind:this={modalRef} role="dialog" aria-modal="true" aria-labelledby="scanner-title">
+<DialogBackdrop />
+<DialogContent>
+	<div class="scanner">
 		<header>
-			<h2 id="scanner-title">Add Account</h2>
-			<button class="close-btn" onclick={onClose} aria-label="Close">
-				<X size={24} />
-			</button>
+			<DialogTitle>Add Account</DialogTitle>
+			<DialogClose class="close-btn" aria-label="Close">
+				<X size={24} aria-hidden="true" />
+			</DialogClose>
 		</header>
 
 		<div class="scanner-content">
 			{#if manualEntry}
 				<form onsubmit={handleManualSubmit}>
-					<p class="instructions">Enter the account details manually</p>
+					<DialogDescription class="instructions">
+						Enter the account details manually
+					</DialogDescription>
 
-					<div class="input-group">
-						<label for="issuer">Service Name</label>
-						<input
-							id="issuer"
-							type="text"
-							bind:value={manualIssuer}
-							placeholder="e.g., Google, GitHub…"
-						/>
-					</div>
+					<Field>
+						<FieldLabel>Service Name</FieldLabel>
+						<Input bind:value={manualIssuer} placeholder="e.g., Google, GitHub…" />
+					</Field>
 
-					<div class="input-group">
-						<label for="name">Account Name</label>
-						<input
-							id="name"
-							type="text"
-							bind:value={manualName}
-							placeholder="e.g., your@email.com…"
-						/>
-					</div>
+					<Field>
+						<FieldLabel>Account Name</FieldLabel>
+						<Input bind:value={manualName} placeholder="e.g., your@email.com…" />
+					</Field>
 
-					<div class="input-group">
-						<label for="secret">Secret Key</label>
-						<input
-							id="secret"
-							type="text"
+					<Field>
+						<FieldLabel>Secret Key</FieldLabel>
+						<Input
 							bind:value={manualSecret}
 							placeholder="e.g., JBSWY3DPEHPK3PXP…"
 							autocapitalize="characters"
 							autocomplete="off"
+							spellcheck="false"
 						/>
-					</div>
+					</Field>
 
 					{#if error}
-						<p class="error">{error}</p>
+						<p class="error" role="alert">{error}</p>
 					{/if}
 
-					<button type="submit" class="submit-btn" disabled={submitting}>
+					<Button type="submit" class="submit-btn" disabled={submitting}>
 						{#if submitting}
 							Adding…
 						{:else}
 							Add Account
 						{/if}
-					</button>
+					</Button>
 				</form>
 			{:else}
-				<p class="instructions">Scan the QR code from your authenticator setup page</p>
+				<DialogDescription class="instructions">
+					Scan the QR code from your authenticator setup page
+				</DialogDescription>
 
 				<div class="scanner-container">
 					<div id="qr-reader" {@attach scanner}></div>
 					{#if !scanning && !error}
 						<div class="scanner-loading">
-							<span>Starting camera...</span>
+							<span>Starting camera…</span>
 						</div>
 					{/if}
 				</div>
 
 				{#if error}
-					<p class="error">{error}</p>
+					<p class="error" role="alert">{error}</p>
 				{/if}
 			{/if}
 
-			<button class="toggle-btn" onclick={toggleManualEntry}>
+			<Button class="toggle-btn" onclick={toggleManualEntry}>
 				{#if manualEntry}
-					<QrCode size={20} />
+					<QrCode size={20} aria-hidden="true" />
 					Scan QR Code Instead
 				{:else}
-					<SquarePen size={20} />
+					<SquarePen size={20} aria-hidden="true" />
 					Enter Manually Instead
 				{/if}
-			</button>
+			</Button>
 		</div>
 	</div>
-</div>
+</DialogContent>
 
 <style>
-	.scanner-overlay {
-		position: fixed;
-		inset: 0;
-		background: rgba(0, 0, 0, 0.8);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
-		z-index: 100;
-		overscroll-behavior: contain;
-	}
-
-	.scanner-modal {
-		background: var(--card-bg);
-		border-radius: 1rem;
-		width: 100%;
-		max-width: 400px;
-		max-height: 90vh;
-		overflow: auto;
-		overscroll-behavior: contain;
-	}
-
 	header {
 		display: flex;
 		align-items: center;
@@ -282,35 +218,29 @@
 		border-bottom: 1px solid var(--border);
 	}
 
-	h2 {
+	header :global(h2) {
 		margin: 0;
 		font-size: 1.125rem;
 		color: var(--text-primary);
 	}
 
-	.close-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
+	.scanner :global(.close-btn) {
 		padding: 0.5rem;
 		background: transparent;
-		border: none;
 		color: var(--text-secondary);
-		cursor: pointer;
-		border-radius: 0.5rem;
-		transition: background-color 0.2s, color 0.2s;
 	}
 
-	.close-btn:hover {
+	.scanner :global(.close-btn:hover) {
 		background: var(--bg);
 		color: var(--text-primary);
+		opacity: 1;
 	}
 
 	.scanner-content {
 		padding: 1.25rem;
 	}
 
-	.instructions {
+	.scanner :global(.instructions) {
 		text-align: center;
 		color: var(--text-secondary);
 		margin: 0 0 1.25rem;
@@ -361,41 +291,6 @@
 		gap: 1rem;
 	}
 
-	.input-group {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-
-	label {
-		font-size: 0.875rem;
-		color: var(--text-secondary);
-	}
-
-	input {
-		padding: 0.875rem 1rem;
-		border: 1px solid var(--border);
-		border-radius: 0.5rem;
-		background: var(--input-bg);
-		color: var(--text-primary);
-		font-size: 1rem;
-		transition: border-color 0.2s;
-	}
-
-	input:focus {
-		outline: none;
-		border-color: var(--accent);
-	}
-
-	input:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
-	input::placeholder {
-		color: var(--text-muted);
-	}
-
 	.error {
 		color: var(--error);
 		font-size: 0.875rem;
@@ -403,65 +298,26 @@
 		text-align: center;
 	}
 
-	.submit-btn {
+	.scanner :global(.submit-btn) {
 		padding: 0.875rem 1rem;
-		background: var(--accent);
-		color: white;
-		border: none;
-		border-radius: 0.5rem;
 		font-size: 1rem;
 		font-weight: 600;
-		cursor: pointer;
-		transition: opacity 0.2s;
 		margin-top: 0.5rem;
 	}
 
-	.submit-btn:hover {
-		opacity: 0.9;
-	}
-
-	.toggle-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.5rem;
+	.scanner :global(.toggle-btn) {
 		width: 100%;
 		padding: 0.75rem 1rem;
 		background: transparent;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
 		color: var(--text-secondary);
 		font-size: 0.9375rem;
-		cursor: pointer;
-		transition: background-color 0.2s, color 0.2s;
 		margin-top: 1rem;
 	}
 
-	.toggle-btn:hover {
+	.scanner :global(.toggle-btn:hover) {
 		background: var(--bg);
 		color: var(--text-primary);
-	}
-
-	/* Focus visible for buttons */
-	.close-btn:focus-visible,
-	.submit-btn:focus-visible,
-	.toggle-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
-	.submit-btn:disabled {
-		opacity: 0.6;
-		cursor: not-allowed;
-	}
-
-	/* Reduced motion */
-	@media (prefers-reduced-motion: reduce) {
-		.close-btn,
-		input,
-		.submit-btn,
-		.toggle-btn {
-			transition: none;
-		}
+		opacity: 1;
 	}
 </style>

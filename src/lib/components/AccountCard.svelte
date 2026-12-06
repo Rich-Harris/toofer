@@ -1,18 +1,24 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { Account } from '#lib/types.ts';
 	import { generateTOTP, getTimeRemaining, getProgress } from '#lib/totp.ts';
+	import { Button } from '@ui-sdk/svelte/button';
+	import { Meter, MeterIndicator, MeterTrack } from '@ui-sdk/svelte/meter';
+	import { toast } from '@ui-sdk/svelte/toast';
 	import Settings from '@lucide/svelte/icons/settings';
 
 	let {
-		account
+		account,
+		handle
 	}: {
 		account: Account;
+		/** A drag handle, rendered at the start of the card */
+		handle?: Snippet;
 	} = $props();
 
 	let otp = $state('------');
 	let timeRemaining = $state(30);
 	let progress = $state(1);
-	let copied = $state(false);
 	let lastTimeStep = $state(-1);
 
 	$effect(() => {
@@ -36,12 +42,10 @@
 	async function copyToClipboard() {
 		try {
 			await navigator.clipboard.writeText(otp);
-			copied = true;
-			setTimeout(() => {
-				copied = false;
-			}, 2000);
+			toast.success('Copied!', { id: 'copied', duration: 2000 });
 		} catch (err) {
 			console.error('Failed to copy:', err);
+			toast.error('Failed to copy code', { id: 'copied' });
 		}
 	}
 
@@ -50,57 +54,49 @@
 	}
 </script>
 
-<div
-	class="account-card"
-	onclick={(e) => {
-		if (!(e.target as HTMLElement).closest('.settings-link')) {
-			copyToClipboard();
-		}
-	}}
-	role="button"
-	tabindex="0"
-	onkeydown={(e) => {
-		if (e.key === 'Enter' && !(e.target as HTMLElement).closest('.settings-link')) {
-			copyToClipboard();
-		}
-	}}
->
-	<div class="account-info">
-		<div class="issuer-icon">
-			{account.issuer.charAt(0)}
-		</div>
-		<div class="account-details">
-			<span class="issuer">{account.issuer}</span>
-			<span class="name">{account.name}</span>
-		</div>
-	</div>
-	<span class="otp" class:expiring={timeRemaining <= 5}>{formatOTP(otp)}</span>
-	<a
-		href="/account/{account.id}"
-		class="settings-link"
-		aria-label="Account settings"
-	>
-		<Settings size={18} />
+<div class="account-card">
+	{@render handle?.()}
+	<Button class="copy-area" onclick={copyToClipboard}>
+		<span class="account-info">
+			<span class="issuer-icon" aria-hidden="true">
+				{account.issuer.charAt(0)}
+			</span>
+			<span class="account-details">
+				<span class="issuer">{account.issuer}</span>
+				<span class="name">{account.name}</span>
+			</span>
+		</span>
+		<span class="otp">{formatOTP(otp)}</span>
+	</Button>
+	<a href="/account/{account.id}" class="settings-link" aria-label="Account settings">
+		<Settings size={18} aria-hidden="true" />
 	</a>
-	<div class="timer-bar" class:expiring={timeRemaining <= 5}>
-		<div class="timer-bar-progress" style="width: {progress * 100}%"></div>
-	</div>
-	{#if copied}
-		<span class="copied-toast" role="status" aria-live="polite">Copied!</span>
-	{/if}
+	<Meter
+		class="timer-bar"
+		aria-label="Time until the code changes"
+		value={progress}
+		min={0}
+		max={1}
+		getValueLabel={() => `${timeRemaining} seconds`}
+	>
+		<MeterTrack>
+			<MeterIndicator />
+		</MeterTrack>
+	</Meter>
 </div>
 
 <style>
 	.account-card {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
+		gap: 0.5rem;
 		padding: 1rem 1.25rem;
 		background: var(--card-bg);
 		border-radius: var(--radius-lg);
 		corner-shape: squircle;
-		cursor: pointer;
-		transition: transform 0.15s, box-shadow 0.15s;
+		transition:
+			transform 0.15s,
+			box-shadow 0.15s;
 		position: relative;
 		border: 1px solid var(--border);
 		overflow: hidden;
@@ -113,6 +109,48 @@
 
 	.account-card:active {
 		transform: translateY(0);
+	}
+
+	/* The drag handle, from the list */
+	.account-card :global(.drag-handle) {
+		flex-shrink: 0;
+		margin-left: -0.75rem;
+		padding: 0.375rem 0.125rem;
+		background: transparent;
+		color: var(--text-muted);
+		cursor: grab;
+	}
+
+	.account-card :global(.drag-handle:hover) {
+		color: var(--text-primary);
+		opacity: 1;
+	}
+
+	.account-card :global(.drag-handle[aria-pressed='true']),
+	.account-card :global(.drag-handle:active) {
+		color: var(--accent);
+		cursor: grabbing;
+	}
+
+	/* Tapping anywhere on the account copies its code */
+	.account-card :global(.copy-area) {
+		flex: 1;
+		min-width: 0;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+	}
+
+	.account-card :global(.copy-area:hover) {
+		opacity: 1;
+	}
+
+	.account-card :global(.copy-area:focus-visible) {
+		outline-offset: 4px;
 	}
 
 	.account-info {
@@ -181,7 +219,9 @@
 		padding: 0.375rem;
 		color: var(--text-muted);
 		border-radius: 0.375rem;
-		transition: color 0.2s, background-color 0.2s;
+		transition:
+			color 0.2s,
+			background-color 0.2s;
 		flex-shrink: 0;
 	}
 
@@ -195,66 +235,20 @@
 		outline-offset: 2px;
 	}
 
-	.timer-bar {
+	.account-card :global(.timer-bar) {
 		position: absolute;
 		bottom: 0;
 		left: 0;
 		right: 0;
 		height: 3px;
-		background: var(--border);
-		border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-		overflow: hidden;
-	}
-
-	.timer-bar-progress {
-		height: 100%;
-		background: var(--accent);
-		border-radius: 0 0 0 var(--radius-lg);
-	}
-
-	.copied-toast {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
-		background: var(--accent);
-		color: white;
-		padding: 0.5rem 1rem;
-		border-radius: 0.5rem;
-		font-size: 0.875rem;
-		font-weight: 600;
-		animation: fade-in-out 2s ease-in-out;
-	}
-
-	@keyframes fade-in-out {
-		0%,
-		100% {
-			opacity: 0;
-		}
-		10%,
-		90% {
-			opacity: 1;
-		}
-	}
-
-	/* Focus visible for main card */
-	.account-card:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	/* Reduced motion */
 	@media (prefers-reduced-motion: reduce) {
 		.account-card,
 		.settings-link,
-		.otp,
-		.copied-toast {
+		.otp {
 			transition: none;
-		}
-
-		.copied-toast {
-			animation: none;
-			opacity: 1;
 		}
 	}
 </style>
