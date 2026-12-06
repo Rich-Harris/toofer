@@ -2,11 +2,8 @@ import type { Account } from '#lib/types.ts';
 
 /** Settings state - UI-related state that isn't vault-specific */
 export const settings = new (class Settings {
+	/** Bound to the settings disclosure in the root layout */
 	open = $state(false);
-
-	toggle() {
-		this.open = !this.open;
-	}
 })();
 
 /** Vault state - the currently unlocked vault and its contents */

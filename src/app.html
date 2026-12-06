@@ -9,15 +9,6 @@
 		<link rel="apple-touch-icon" href="/icon-512.png" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-		<script>
-			(function() {
-				var stored = localStorage.getItem('theme');
-				var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-				var theme = stored || (prefersDark ? 'dark' : 'light');
-				document.documentElement.dataset.theme = theme;
-				document.documentElement.style.colorScheme = theme;
-			})();
-		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

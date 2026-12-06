@@ -6,9 +6,30 @@
 		registerBiometric,
 		removeBiometricCredential
 	} from '#lib/webauthn.ts';
-	import { parseOTPAuthURI, otpAuthToAccount, isValidOTPAuthURI, accountToOTPAuthURI } from '#lib/otpauth.ts';
+	import {
+		parseOTPAuthURI,
+		otpAuthToAccount,
+		isValidOTPAuthURI,
+		accountToOTPAuthURI
+	} from '#lib/otpauth.ts';
 	import { saveVault, deleteVault, getVaultInfo, renameVault } from '#lib/storage.ts';
-	import { vault, settings } from '#lib/stores/accounts.svelte.ts';
+	import { vault } from '#lib/stores/accounts.svelte.ts';
+	import { SettingsDisclosurePanel } from './settings-disclosure.ts';
+	import { Button } from '@ui-sdk/svelte/button';
+	import { Input } from '@ui-sdk/svelte/input';
+	import { Field, FieldDescription, FieldLabel } from '@ui-sdk/svelte/field';
+	import { Switch, SwitchThumb } from '@ui-sdk/svelte/switch';
+	import { FileInput, FileInputTrigger } from '@ui-sdk/svelte/file-input';
+	import {
+		AlertDialog,
+		AlertDialogBackdrop,
+		AlertDialogClose,
+		AlertDialogContent,
+		AlertDialogDescription,
+		AlertDialogTitle,
+		AlertDialogTrigger
+	} from '@ui-sdk/svelte/alert-dialog';
+	import { toast } from '@ui-sdk/svelte/toast';
 	import Check from '@lucide/svelte/icons/check';
 	import X from '@lucide/svelte/icons/x';
 	import SquarePen from '@lucide/svelte/icons/square-pen';
@@ -20,11 +41,8 @@
 
 	let biometricAvailable = $state(false);
 	let biometricEnabled = $state(false);
-	let settingsMessage = $state('');
 	let settingsLoading = $state(false);
-	let fileInput: HTMLInputElement | undefined = $state();
 	let importLoading = $state(false);
-	let showDeleteVaultConfirm = $state(false);
 	let isEditingVaultName = $state(false);
 	let editedVaultName = $state('');
 
@@ -38,41 +56,37 @@
 	}
 
 	async function toggleBiometric() {
-		settingsMessage = '';
 		settingsLoading = true;
 
 		try {
 			if (biometricEnabled) {
 				removeBiometricCredential();
 				biometricEnabled = false;
-				settingsMessage = 'Biometric login disabled';
+				toast('Biometric login disabled');
 			} else {
 				await registerBiometric(vault.passphrase);
 				biometricEnabled = true;
-				settingsMessage = 'Biometric login enabled!';
+				toast.success('Biometric login enabled');
 			}
 		} catch (err) {
-			settingsMessage = 'Failed to update biometric settings';
+			toast.error('Failed to update biometric settings');
 		} finally {
 			settingsLoading = false;
 		}
 	}
 
-	function triggerImport() {
-		fileInput?.click();
-	}
-
-	async function handleFileImport(e: Event) {
-		const input = e.target as HTMLInputElement;
-		const file = input.files?.[0];
+	async function handleFileImport(files: File[]) {
+		const file = files[0];
 		if (!file) return;
 
 		importLoading = true;
-		settingsMessage = '';
 
 		try {
 			const text = await file.text();
-			const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
+			const lines = text
+				.split('\n')
+				.map((line) => line.trim())
+				.filter(Boolean);
 			const importedAccounts: Account[] = [];
 			let failedCount = 0;
 
@@ -111,7 +125,9 @@
 
 				const parts: string[] = [];
 				if (uniqueNewAccounts.length > 0) {
-					parts.push(`Imported ${uniqueNewAccounts.length} account${uniqueNewAccounts.length === 1 ? '' : 's'}`);
+					parts.push(
+						`Imported ${uniqueNewAccounts.length} account${uniqueNewAccounts.length === 1 ? '' : 's'}`
+					);
 				}
 				if (duplicates > 0) {
 					parts.push(`${duplicates} duplicate${duplicates === 1 ? '' : 's'} skipped`);
@@ -119,21 +135,20 @@
 				if (failedCount > 0) {
 					parts.push(`${failedCount} failed`);
 				}
-				settingsMessage = parts.length > 0 ? parts.join(', ') : 'No new accounts added';
+				toast(parts.length > 0 ? parts.join(', ') : 'No new accounts added');
 			} else {
-				settingsMessage = 'No valid accounts found in file';
+				toast.error('No valid accounts found in file');
 			}
 		} catch {
-			settingsMessage = 'Failed to read file';
+			toast.error('Failed to read file');
 		} finally {
 			importLoading = false;
-			input.value = '';
 		}
 	}
 
 	function handleExport() {
 		if (vault.accounts.length === 0) {
-			settingsMessage = 'No accounts to export';
+			toast('No accounts to export');
 			return;
 		}
 
@@ -151,7 +166,9 @@
 		a.click();
 
 		URL.revokeObjectURL(url);
-		settingsMessage = `Exported ${vault.accounts.length} account${vault.accounts.length === 1 ? '' : 's'}`;
+		toast.success(
+			`Exported ${vault.accounts.length} account${vault.accounts.length === 1 ? '' : 's'}`
+		);
 	}
 
 	function startEditingVaultName() {
@@ -168,7 +185,7 @@
 		const trimmed = editedVaultName.trim();
 		if (trimmed && trimmed !== vaultName) {
 			renameVault(vault.currentId, trimmed);
-			settingsMessage = 'Vault renamed';
+			toast.success('Vault renamed');
 		}
 		isEditingVaultName = false;
 		editedVaultName = '';
@@ -189,7 +206,7 @@
 	}
 </script>
 
-{#if settings.open}
+<SettingsDisclosurePanel class="settings-disclosure">
 	<div class="settings-panel">
 		<div class="settings-content">
 			<h2>Settings</h2>
@@ -197,52 +214,47 @@
 			<div class="setting-item">
 				<div class="setting-info">
 					<span class="setting-label">Vault Name</span>
-					<span class="setting-description">
-						Rename your current vault
-					</span>
+					<span class="setting-description">Rename your current vault</span>
 				</div>
 				{#if isEditingVaultName}
 					<div class="rename-input-group">
-						<input
-							type="text"
+						<Input
 							bind:value={editedVaultName}
 							onkeydown={handleVaultNameKeydown}
 							placeholder="Vault name…"
 							aria-label="Vault name"
 						/>
-						<button onclick={saveVaultName} aria-label="Save">
-							<Check size={16} />
-						</button>
-						<button class="secondary" onclick={cancelEditingVaultName} aria-label="Cancel">
-							<X size={16} />
-						</button>
+						<Button onclick={saveVaultName} aria-label="Save">
+							<Check size={16} aria-hidden="true" />
+						</Button>
+						<Button class="secondary" onclick={cancelEditingVaultName} aria-label="Cancel">
+							<X size={16} aria-hidden="true" />
+						</Button>
 					</div>
 				{:else}
-					<button class="secondary" onclick={startEditingVaultName}>
-						<SquarePen size={16} />
+					<Button class="secondary" onclick={startEditingVaultName}>
+						<SquarePen size={16} aria-hidden="true" />
 						{vaultName}
-					</button>
+					</Button>
 				{/if}
 			</div>
 
 			{#if biometricAvailable}
-				<div class="setting-item">
+				<Field class="setting-item">
 					<div class="setting-info">
-						<span class="setting-label">Biometric Login</span>
-						<span class="setting-description">
+						<FieldLabel class="setting-label">Biometric Login</FieldLabel>
+						<FieldDescription class="setting-description">
 							Use fingerprint or Face ID to unlock
-						</span>
+						</FieldDescription>
 					</div>
-					<button
-						class="toggle-btn"
-						class:active={biometricEnabled}
-						onclick={toggleBiometric}
+					<Switch
+						class="switch"
+						bind:checked={() => biometricEnabled, () => toggleBiometric()}
 						disabled={settingsLoading}
-						aria-label={biometricEnabled ? 'Disable biometric login' : 'Enable biometric login'}
 					>
-						<span class="toggle-slider"></span>
-					</button>
-				</div>
+						<SwitchThumb class="switch-thumb" />
+					</Switch>
+				</Field>
 			{:else}
 				<p class="no-biometric">Biometric login is not available on this device</p>
 			{/if}
@@ -250,68 +262,60 @@
 			<div class="setting-item">
 				<div class="setting-info">
 					<span class="setting-label">Import Accounts</span>
-					<span class="setting-description">
-						Import from a text file with otpauth:// URLs
-					</span>
+					<span class="setting-description">Import from a text file with otpauth:// URLs</span>
 				</div>
-				<input
-					type="file"
+				<FileInput
 					accept=".txt,text/plain"
-					bind:this={fileInput}
-					onchange={handleFileImport}
-					class="hidden-input"
-				/>
-				<button onclick={triggerImport} disabled={importLoading}>
-					{#if importLoading}
-						Importing...
-					{:else}
-						<Upload size={16} />
-						Import
-					{/if}
-				</button>
+					disabled={importLoading}
+					bind:value={() => [], handleFileImport}
+				>
+					<FileInputTrigger>
+						{#if importLoading}
+							Importing…
+						{:else}
+							<Upload size={16} aria-hidden="true" />
+							Import
+						{/if}
+					</FileInputTrigger>
+				</FileInput>
 			</div>
 
 			<div class="setting-item">
 				<div class="setting-info">
 					<span class="setting-label">Export Accounts</span>
-					<span class="setting-description">
-						Download accounts as otpauth:// URLs
-					</span>
+					<span class="setting-description">Download accounts as otpauth:// URLs</span>
 				</div>
-				<button class="secondary" onclick={handleExport} disabled={vault.accounts.length === 0}>
-					<Download size={16} />
+				<Button class="secondary" onclick={handleExport} disabled={vault.accounts.length === 0}>
+					<Download size={16} aria-hidden="true" />
 					Export
-				</button>
+				</Button>
 			</div>
-
-			{#if settingsMessage}
-				<p class="settings-message" role="status" aria-live="polite">{settingsMessage}</p>
-			{/if}
 
 			<div class="danger-zone">
 				<h3>Danger Zone</h3>
-				{#if showDeleteVaultConfirm}
-					<div class="delete-confirm">
-						<p>Are you sure you want to delete "{vaultName}"? This will permanently delete all accounts in this vault.</p>
-						<div class="delete-actions">
-							<button class="secondary" onclick={() => (showDeleteVaultConfirm = false)}>
-								Cancel
-							</button>
-							<button class="danger" onclick={handleDeleteVault}>
-								Delete Vault
-							</button>
-						</div>
-					</div>
-				{:else}
-					<button class="danger-outline" onclick={() => (showDeleteVaultConfirm = true)}>
-						<Trash2 size={16} />
+				<AlertDialog>
+					<AlertDialogTrigger class="danger-outline">
+						<Trash2 size={16} aria-hidden="true" />
 						Delete Vault
-					</button>
-				{/if}
+					</AlertDialogTrigger>
+					<AlertDialogBackdrop />
+					<AlertDialogContent>
+						<AlertDialogTitle>Delete “{vaultName}”?</AlertDialogTitle>
+						<AlertDialogDescription>
+							This will permanently delete all accounts in this vault.
+						</AlertDialogDescription>
+						<div class="dialog-actions">
+							<AlertDialogClose class="secondary">Cancel</AlertDialogClose>
+							<AlertDialogClose class="danger" value="confirm" action={handleDeleteVault}>
+								Delete Vault
+							</AlertDialogClose>
+						</div>
+					</AlertDialogContent>
+				</AlertDialog>
 			</div>
 		</div>
 	</div>
-{/if}
+</SettingsDisclosurePanel>
 
 <style>
 	.settings-panel {
@@ -331,10 +335,12 @@
 		color: var(--text-primary);
 	}
 
-	.setting-item {
+	.settings-content :global(.setting-item) {
 		display: flex;
+		flex-direction: row;
 		align-items: center;
 		justify-content: space-between;
+		gap: var(--space-lg);
 		padding: var(--space-md) 0;
 	}
 
@@ -344,12 +350,13 @@
 		gap: var(--space-xs);
 	}
 
-	.setting-label {
+	.settings-content :global(.setting-label) {
 		font-weight: 500;
 		color: var(--text-primary);
 	}
 
-	.setting-description {
+	.settings-content :global(.setting-description) {
+		margin: 0;
 		font-size: 0.8125rem;
 		color: var(--text-secondary);
 	}
@@ -360,74 +367,23 @@
 		margin: 0;
 	}
 
-	/* Toggle switch - custom component */
-	.toggle-btn {
-		position: relative;
-		width: 48px;
-		height: 28px;
-		background: var(--border);
-		border: none;
-		border-radius: 14px;
-		padding: 0;
-	}
-
-	.toggle-btn.active {
-		background: var(--accent);
-	}
-
-	.toggle-slider {
-		position: absolute;
-		top: 2px;
-		left: 2px;
-		width: 24px;
-		height: 24px;
-		background: white;
-		border-radius: 12px;
-		transition: transform var(--transition-base);
-	}
-
-	.toggle-btn.active .toggle-slider {
-		transform: translateX(20px);
-	}
-
-	.settings-message {
-		margin: var(--space-md) 0 0;
-		padding: var(--space-sm) var(--space-md);
-		background: var(--bg);
-		border-radius: var(--radius-md);
-		font-size: var(--text-sm);
-		color: var(--text-secondary);
-	}
-
 	.rename-input-group {
 		display: flex;
 		align-items: center;
 		gap: var(--space-sm);
 	}
 
-	.rename-input-group input {
+	.rename-input-group :global(input) {
 		width: 140px;
 		padding: var(--space-sm) var(--space-md);
 		font-size: var(--text-sm);
 		border-color: var(--accent);
 	}
 
-	.rename-input-group button {
+	.rename-input-group :global(button) {
 		width: 32px;
 		height: 32px;
 		padding: 0;
-	}
-
-	.hidden-input {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		padding: 0;
-		margin: -1px;
-		overflow: hidden;
-		clip: rect(0, 0, 0, 0);
-		white-space: nowrap;
-		border: 0;
 	}
 
 	.danger-zone {
@@ -443,26 +399,5 @@
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
 		font-weight: 600;
-	}
-
-	.delete-confirm {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-md);
-	}
-
-	.delete-confirm p {
-		margin: 0;
-		font-size: var(--text-sm);
-		color: var(--text-secondary);
-	}
-
-	.delete-actions {
-		display: flex;
-		gap: var(--space-md);
-	}
-
-	.delete-actions button {
-		flex: 1;
 	}
 </style>

@@ -34,6 +34,8 @@
 	},
 	"dependencies": {
 		"@lucide/svelte": "^1.88.0",
+		"@ui-sdk/core": "0.1.0-beta.24",
+		"@ui-sdk/svelte": "0.1.0-beta.24",
 		"html5-qrcode": "^2.3.8",
 		"qrcode": "^1.5.4"
 	},

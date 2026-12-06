@@ -1,3 +1,7 @@
+/* Declares the `ui-sdk` cascade layer before anything else, so the styles
+   below always win over ui-sdk's own behavioral CSS */
+@import '@ui-sdk/core/layer.css';
+
 /* ==========================================================================
    Toofer Design System
    ========================================================================== */
@@ -18,12 +22,20 @@ select,
 	touch-action: manipulation;
 }
 
+/* `data-color-scheme` is set on <html> by <Preferences> (see #lib/color-scheme.ts).
+   It's 'system', 'light' or 'dark' — 'system' follows prefers-color-scheme */
 html {
 	color-scheme: dark;
 }
 
-[data-theme='light'] html {
+html[data-color-scheme='light'] {
 	color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+	html:not([data-color-scheme='dark']) {
+		color-scheme: light;
+	}
 }
 
 html,
@@ -31,16 +43,8 @@ body {
 	margin: 0;
 	padding: 0;
 	font-family:
-		-apple-system,
-		BlinkMacSystemFont,
-		'Segoe UI',
-		Roboto,
-		Oxygen,
-		Ubuntu,
-		Cantarell,
-		'Open Sans',
-		'Helvetica Neue',
-		sans-serif;
+		-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans',
+		'Helvetica Neue', sans-serif;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 }
@@ -50,17 +54,17 @@ body {
    ========================================================================== */
 
 body {
-	/* Colors - Dark theme (default) */
-	--bg: #0f0f0f;
-	--card-bg: #1a1a1a;
-	--border: #2a2a2a;
-	--input-bg: #0f0f0f;
-	--text-primary: #ffffff;
-	--text-secondary: #a0a0a0;
-	--text-muted: #666666;
-	--accent: hsl(37, 96%, 61%);
-	--accent-secondary: hsl(239, 52%, 45%);
-	--error: #ef4444;
+	/* Colors - light-dark(light, dark), resolved from `color-scheme` above */
+	--bg: light-dark(#f5f5f5, #0f0f0f);
+	--card-bg: light-dark(#ffffff, #1a1a1a);
+	--border: light-dark(#e5e5e5, #2a2a2a);
+	--input-bg: light-dark(#ffffff, #0f0f0f);
+	--text-primary: light-dark(#171717, #ffffff);
+	--text-secondary: light-dark(#525252, #a0a0a0);
+	--text-muted: light-dark(#a3a3a3, #666666);
+	--accent: light-dark(hsl(37, 90%, 50%), hsl(37, 96%, 61%));
+	--accent-secondary: light-dark(hsl(239, 52%, 37%), hsl(239, 52%, 45%));
+	--error: light-dark(#dc2626, #ef4444);
 
 	/* Spacing */
 	--space-xs: 0.25rem;
@@ -102,26 +106,25 @@ body {
 	min-height: 100vh;
 }
 
-/* Light theme overrides */
-[data-theme='light'] body {
-	--bg: #f5f5f5;
-	--card-bg: #ffffff;
-	--border: #e5e5e5;
-	--input-bg: #ffffff;
-	--text-primary: #171717;
-	--text-secondary: #525252;
-	--text-muted: #a3a3a3;
-	--accent: hsl(37, 90%, 50%);
-	--accent-secondary: hsl(239, 52%, 37%);
-	--error: #dc2626;
-}
-
 /* ==========================================================================
    Typography Utilities
    ========================================================================== */
 
 .text-primary {
 	color: var(--text-primary);
+}
+
+/* Hidden visually, still read by screen readers */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
 }
 
 .text-secondary {
@@ -424,6 +427,336 @@ select {
 
 .gap-lg {
 	gap: var(--space-lg);
+}
+
+/* ==========================================================================
+   ui-sdk Parts
+   Components from @ui-sdk/svelte are unstyled; they're styled here by their
+   `data-slot` and state attributes, so every instance looks the same
+   ========================================================================== */
+
+/* Collapsible (the settings panel) — animate its measured height */
+[data-slot='collapsible-panel'] {
+	height: var(--collapsible-panel-height);
+	overflow: hidden;
+	transition: height var(--transition-base) ease-out;
+}
+
+[data-slot='collapsible-panel']:is([data-starting-style], [data-ending-style]) {
+	height: 0;
+}
+
+/* Dialog and Alert Dialog */
+[data-slot='dialog-backdrop'],
+[data-slot='alert-dialog-backdrop'] {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.8);
+	transition: opacity var(--transition-base);
+}
+
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'] {
+	/* Centered in the viewport (ui-sdk's layer resets the popover's inset) */
+	inset: 0;
+	width: calc(100% - 2rem);
+	max-width: 400px;
+	height: fit-content;
+	max-height: 90vh;
+	margin: auto;
+	overflow: auto;
+	overscroll-behavior: contain;
+	background: var(--card-bg);
+	color: var(--text-primary);
+	border-radius: var(--radius-xl);
+	box-shadow: var(--shadow-lg);
+	transition:
+		opacity var(--transition-base),
+		scale var(--transition-base);
+}
+
+[data-slot='alert-dialog-content'] {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+	padding: var(--space-xl);
+}
+
+:is([data-slot='dialog-backdrop'], [data-slot='alert-dialog-backdrop']):is(
+	[data-starting-style],
+	[data-ending-style]
+),
+:is([data-slot='dialog-content'], [data-slot='alert-dialog-content']):is(
+	[data-starting-style],
+	[data-ending-style]
+) {
+	opacity: 0;
+}
+
+:is([data-slot='dialog-content'], [data-slot='alert-dialog-content']):is(
+	[data-starting-style],
+	[data-ending-style]
+) {
+	scale: 0.96;
+}
+
+[data-slot='alert-dialog-title'] {
+	margin: 0;
+	font-size: var(--text-lg);
+}
+
+[data-slot='alert-dialog-description'] {
+	margin: 0;
+	font-size: var(--text-sm);
+	color: var(--text-secondary);
+}
+
+.dialog-actions {
+	display: flex;
+	gap: var(--space-md);
+	margin-top: var(--space-sm);
+}
+
+.dialog-actions > * {
+	flex: 1;
+}
+
+/* Field */
+[data-slot='field'] {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+}
+
+[data-slot='field-label'] {
+	font-size: var(--text-sm);
+	color: var(--text-secondary);
+}
+
+/* Password Input — the toggle sits inside the input, on the inline end */
+[data-slot='password-input'] {
+	position: relative;
+	display: flex;
+}
+
+[data-slot='password-input-control'] {
+	flex: 1;
+	min-width: 0;
+	padding-right: 3rem;
+}
+
+[data-slot='password-input-toggle'] {
+	position: absolute;
+	right: var(--space-sm);
+	top: 50%;
+	transform: translateY(-50%);
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+	background: transparent;
+	border-radius: var(--radius-sm);
+	color: var(--text-muted);
+}
+
+[data-slot='password-input-toggle']:hover:not(:disabled) {
+	color: var(--text-primary);
+	background: var(--border);
+	opacity: 1;
+}
+
+/* Select */
+[data-slot='select-trigger'] {
+	justify-content: space-between;
+	width: 100%;
+	padding: 0.875rem 1rem;
+	border: 1px solid var(--border);
+	background: var(--input-bg);
+	color: var(--text-primary);
+	font-size: var(--text-base);
+	font-weight: 400;
+}
+
+[data-slot='select-trigger']:hover:not(:disabled) {
+	opacity: 1;
+	border-color: var(--text-muted);
+}
+
+[data-slot='select-trigger'][data-open] {
+	border-color: var(--accent);
+}
+
+[data-slot='select-trigger'] svg {
+	color: var(--text-muted);
+	transition: rotate var(--transition-base);
+}
+
+[data-slot='select-trigger'][data-open] svg {
+	rotate: 180deg;
+}
+
+[data-slot='select-content'] {
+	min-width: var(--anchor-width);
+	max-height: min(20rem, var(--available-height));
+	margin: 0;
+	padding: var(--space-xs);
+	overflow: auto;
+	background: var(--card-bg);
+	color: var(--text-primary);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	box-shadow: var(--shadow-lg);
+	transform-origin: var(--transform-origin);
+	transition:
+		opacity var(--transition-fast),
+		scale var(--transition-fast);
+}
+
+[data-slot='select-content']:is([data-starting-style], [data-ending-style]) {
+	opacity: 0;
+	scale: 0.98;
+}
+
+[data-slot='select-item'] {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-sm);
+	padding: var(--space-sm) var(--space-md);
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+	outline: none;
+}
+
+[data-slot='select-item'][data-highlighted] {
+	background: var(--bg);
+}
+
+[data-slot='select-content'][data-modality='keyboard'] [data-slot='select-item'][data-highlighted] {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
+[data-slot='select-item-indicator'] {
+	display: flex;
+	color: var(--accent);
+}
+
+[data-slot='select-separator'] {
+	height: 1px;
+	margin: var(--space-xs) 0;
+	background: var(--border);
+}
+
+/* Switch */
+[data-slot='switch'] {
+	position: relative;
+	flex-shrink: 0;
+	width: 48px;
+	height: 28px;
+	padding: 0;
+	background: var(--border);
+	border-radius: 14px;
+}
+
+[data-slot='switch'][data-checked] {
+	background: var(--accent);
+}
+
+[data-slot='switch-thumb'] {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 24px;
+	height: 24px;
+	background: white;
+	border-radius: 12px;
+	transition: translate var(--transition-base);
+}
+
+[data-slot='switch-thumb'][data-checked] {
+	translate: 20px 0;
+}
+
+/* Meter (the TOTP countdown bars) */
+[data-slot='meter-track'] {
+	height: 100%;
+	background: var(--border);
+	overflow: hidden;
+}
+
+[data-slot='meter-indicator'] {
+	height: 100%;
+	background: var(--accent);
+}
+
+/* Toasts — a stack centered at the bottom of the screen */
+[data-slot='toast-region'] {
+	width: min(356px, calc(100vw - 2rem));
+	height: var(--toast-front-height);
+	margin-bottom: var(--space-lg);
+}
+
+[data-slot='toast-region'][data-expanded] {
+	height: calc(var(--toast-stack-height) + (var(--toast-count) - 1) * 8px);
+}
+
+[data-slot='toast'] {
+	--y: calc(var(--toast-index) * -8px);
+	position: absolute;
+	inset-inline: 0;
+	bottom: 0;
+	z-index: calc(100 - var(--toast-index));
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	height: var(--toast-height);
+	padding: var(--space-md) var(--space-lg);
+	background: var(--accent);
+	color: white;
+	border-radius: var(--radius-md);
+	box-shadow: var(--shadow-lg);
+	font-size: var(--text-sm);
+	font-weight: 600;
+	text-align: center;
+	user-select: none;
+	translate: var(--toast-swipe-x, 0px) calc(var(--y) + var(--toast-swipe-y, 0px));
+	scale: calc(1 - var(--toast-index) * 0.05);
+	transition-property: translate, scale, opacity, height;
+	transition-duration: 300ms;
+}
+
+[data-slot='toast'][data-type='error'] {
+	background: var(--error);
+}
+
+[data-slot='toast']:not([data-front], [data-expanded]) {
+	height: var(--toast-front-height);
+}
+
+[data-slot='toast'][data-expanded] {
+	--y: calc(-1 * (var(--toast-offset) + var(--toast-index) * 8px));
+	scale: 1;
+}
+
+[data-slot='toast'][data-starting-style] {
+	transition: none;
+}
+
+[data-slot='toast'][data-starting-style][data-front] {
+	--y: 100%;
+}
+
+[data-slot='toast']:is([data-starting-style]:not([data-front]), [data-ending-style]) {
+	opacity: 0;
+}
+
+[data-slot='toast'][data-swiping] {
+	transition: none;
+}
+
+[data-slot='toast-title'] {
+	margin: 0;
 }
 
 /* ==========================================================================

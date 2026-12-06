@@ -7,10 +7,25 @@
 	import { getVaultList } from '#lib/storage.ts';
 	import type { VaultInfo } from '#lib/types.ts';
 	import Logo from './Logo.svelte';
+	import PassphraseInput from './PassphraseInput.svelte';
+	import { Button } from '@ui-sdk/svelte/button';
+	import { Field, FieldLabel } from '@ui-sdk/svelte/field';
+	import { Input } from '@ui-sdk/svelte/input';
+	import {
+		Select,
+		SelectContent,
+		SelectItem,
+		SelectItemIndicator,
+		SelectSeparator,
+		SelectTrigger,
+		SelectValue,
+		type ListData
+	} from '@ui-sdk/svelte/select';
 	import Fingerprint from '@lucide/svelte/icons/fingerprint';
-	import Eye from '@lucide/svelte/icons/eye';
-	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import Check from '@lucide/svelte/icons/check';
+	import Plus from '@lucide/svelte/icons/plus';
 
 	let {
 		onUnlock,
@@ -34,8 +49,6 @@
 	let passphrase = $state('');
 	let confirmPassphrase = $state('');
 	let vaultName = $state('');
-	let showPassphrase = $state(false);
-	let showConfirmPassphrase = $state(false);
 	let error = $state('');
 	let loading = $state(false);
 
@@ -45,15 +58,23 @@
 	// Derived: get the selected vault object
 	let selectedVault = $derived(vaults.find((v) => v.id === selectedVaultId) ?? null);
 
-	function handleVaultChange(e: Event) {
-		const target = e.target as HTMLSelectElement;
-		if (target.value === '__new__') {
+	const NEW_VAULT = '__new__';
+
+	// Given to the select up front, so it can show the selected vault's name before it opens
+	let vaultItems: ListData = $derived([
+		...vaults.map((v) => ({ value: v.id, label: v.name })),
+		{ type: 'separator' },
+		{ value: NEW_VAULT, label: 'Add new vault' }
+	]);
+
+	function handleVaultChange(value: string | null) {
+		if (value === NEW_VAULT) {
+			// "Add new vault" is an action rather than a selection: the vault stays selected
 			currentView = 'create';
-			resetForm();
-		} else {
-			selectedVaultId = target.value;
-			resetForm();
+		} else if (value) {
+			selectedVaultId = value;
 		}
+		resetForm();
 	}
 
 	function backToUnlock() {
@@ -68,8 +89,6 @@
 		passphrase = '';
 		confirmPassphrase = '';
 		vaultName = '';
-		showPassphrase = false;
-		showConfirmPassphrase = false;
 		error = '';
 	}
 
@@ -163,20 +182,34 @@
 			<p class="subtitle">Unlock your vault</p>
 
 			{#if vaults.length > 0}
-				<div class="input-group">
-					<label for="vault-select">Vault</label>
-					<select
-						id="vault-select"
-						value={selectedVaultId}
-						onchange={handleVaultChange}
+				<Field>
+					<FieldLabel>Vault</FieldLabel>
+					<Select
+						items={vaultItems}
+						bind:value={() => selectedVaultId, handleVaultChange}
 						disabled={loading}
 					>
-						{#each vaults as vault}
-							<option value={vault.id}>{vault.name}</option>
-						{/each}
-						<option value="__new__">+ Add new vault</option>
-					</select>
-				</div>
+						<SelectTrigger>
+							<SelectValue />
+							<ChevronDown size={16} aria-hidden="true" />
+						</SelectTrigger>
+						<SelectContent>
+							{#each vaults as vault (vault.id)}
+								<SelectItem value={vault.id}>
+									{vault.name}
+									<SelectItemIndicator>
+										<Check size={16} aria-hidden="true" />
+									</SelectItemIndicator>
+								</SelectItem>
+							{/each}
+							<SelectSeparator />
+							<SelectItem value={NEW_VAULT}>
+								Add new vault
+								<Plus size={16} aria-hidden="true" />
+							</SelectItem>
+						</SelectContent>
+					</Select>
+				</Field>
 			{/if}
 
 			{#if hasBiometric !== false}
@@ -186,18 +219,14 @@
 						<div class="divider-placeholder"></div>
 					</div>
 				{:else if biometricAvailable && hasBiometric}
-					<button
-						class="biometric-btn"
-						onclick={handleBiometricUnlock}
-						disabled={loading}
-					>
+					<Button class="biometric-btn" onclick={handleBiometricUnlock} disabled={loading}>
 						<Fingerprint size={24} aria-hidden="true" />
 						{#if loading}
 							Authenticating…
 						{:else}
 							Unlock with Biometrics
 						{/if}
-					</button>
+					</Button>
 
 					<div class="divider">
 						<span>or use passphrase</span>
@@ -206,132 +235,74 @@
 			{/if}
 
 			<form onsubmit={handleUnlock}>
-				<div class="input-group">
-					<label for="passphrase">Passphrase</label>
-					<div class="input-with-toggle">
-						<input
-							id="passphrase"
-							type={showPassphrase ? 'text' : 'password'}
-							bind:value={passphrase}
-							placeholder="Enter your passphrase…"
-							disabled={loading}
-							autocomplete="current-password"
-						/>
-						<button
-							type="button"
-							class="toggle-visibility"
-							onclick={() => (showPassphrase = !showPassphrase)}
-							aria-label={showPassphrase ? 'Hide passphrase' : 'Show passphrase'}
-						>
-							{#if showPassphrase}
-								<EyeOff size={20} />
-							{:else}
-								<Eye size={20} />
-							{/if}
-						</button>
-					</div>
-				</div>
+				<PassphraseInput
+					id="passphrase"
+					label="Passphrase"
+					bind:value={passphrase}
+					placeholder="Enter your passphrase…"
+					disabled={loading}
+					autoComplete="current-password"
+				/>
 
 				{#if error}
-					<p class="error">{error}</p>
+					<p class="error" role="alert">{error}</p>
 				{/if}
 
-				<button type="submit" class="submit-btn" disabled={loading}>
+				<Button type="submit" class="submit-btn" disabled={loading}>
 					{#if loading}
-						Unlocking...
+						Unlocking…
 					{:else}
 						Unlock
 					{/if}
-				</button>
+				</Button>
 			</form>
-
 		{:else if currentView === 'create'}
 			{#if vaults.length > 0}
-				<button class="back-btn" onclick={backToUnlock}>
-					<ChevronLeft size={20} />
+				<Button class="back-btn" onclick={backToUnlock}>
+					<ChevronLeft size={20} aria-hidden="true" />
 					Back to unlock
-				</button>
+				</Button>
 			{/if}
 
 			<p class="subtitle">Create a new vault</p>
 
 			<form onsubmit={handleCreate}>
-				<div class="input-group">
-					<label for="vault-name">Vault Name</label>
-					<input
-						id="vault-name"
-						type="text"
-						bind:value={vaultName}
-						placeholder="e.g., Personal, Work…"
-						disabled={loading}
-					/>
-				</div>
+				<Field>
+					<FieldLabel>Vault Name</FieldLabel>
+					<Input bind:value={vaultName} placeholder="e.g., Personal, Work…" disabled={loading} />
+				</Field>
 
-				<div class="input-group">
-					<label for="new-passphrase">Passphrase</label>
-					<div class="input-with-toggle">
-						<input
-							id="new-passphrase"
-							type={showPassphrase ? 'text' : 'password'}
-							bind:value={passphrase}
-							placeholder="Enter a passphrase…"
-							disabled={loading}
-							autocomplete="new-password"
-						/>
-						<button
-							type="button"
-							class="toggle-visibility"
-							onclick={() => (showPassphrase = !showPassphrase)}
-							aria-label={showPassphrase ? 'Hide passphrase' : 'Show passphrase'}
-						>
-							{#if showPassphrase}
-								<EyeOff size={20} />
-							{:else}
-								<Eye size={20} />
-							{/if}
-						</button>
-					</div>
-				</div>
+				<PassphraseInput
+					label="Passphrase"
+					bind:value={passphrase}
+					placeholder="Enter a passphrase…"
+					disabled={loading}
+					autoComplete="new-password"
+				/>
 
-				<div class="input-group">
-					<label for="confirm">Confirm Passphrase</label>
-					<div class="input-with-toggle">
-						<input
-							id="confirm"
-							type={showConfirmPassphrase ? 'text' : 'password'}
-							bind:value={confirmPassphrase}
-							placeholder="Confirm your passphrase…"
-							disabled={loading}
-							autocomplete="new-password"
-						/>
-						<button
-							type="button"
-							class="toggle-visibility"
-							onclick={() => (showConfirmPassphrase = !showConfirmPassphrase)}
-							aria-label={showConfirmPassphrase ? 'Hide passphrase' : 'Show passphrase'}
-						>
-							{#if showConfirmPassphrase}
-								<EyeOff size={20} />
-							{:else}
-								<Eye size={20} />
-							{/if}
-						</button>
-					</div>
-				</div>
+				<PassphraseInput
+					label="Confirm Passphrase"
+					bind:value={confirmPassphrase}
+					placeholder="Confirm your passphrase…"
+					disabled={loading}
+					autoComplete="new-password"
+				/>
 
 				{#if error}
-					<p class="error">{error}</p>
+					<p class="error" role="alert">{error}</p>
 				{/if}
 
-				<button type="submit" class="submit-btn" disabled={loading}>
+				<Button type="submit" class="submit-btn" disabled={loading}>
 					{#if loading}
-						Creating...
+						Creating…
 					{:else}
 						Create Vault
 					{/if}
-				</button>
+				</Button>
 
-				<p class="storage-info">Your secrets are kept on this device and are encrypted using your passphrase.</p>
+				<p class="storage-info">
+					Your secrets are kept on this device and are encrypted using your passphrase.
+				</p>
 			</form>
 		{/if}
 	</div>
@@ -376,20 +347,19 @@
 		margin-bottom: var(--space-xl);
 	}
 
-	.back-btn {
+	.unlock-card :global(.back-btn) {
 		padding: var(--space-sm) 0;
 		background: transparent;
-		border: none;
 		color: var(--text-secondary);
 		margin-bottom: var(--space-sm);
 	}
 
-	.back-btn:hover {
+	.unlock-card :global(.back-btn:hover) {
 		color: var(--text-primary);
 		opacity: 1;
 	}
 
-	.biometric-btn {
+	.unlock-card :global(.biometric-btn) {
 		width: 100%;
 		padding: var(--space-lg);
 		margin-top: 1.25rem;
@@ -402,17 +372,6 @@
 		flex-direction: column;
 		gap: var(--space-lg);
 		margin-top: var(--space-sm);
-	}
-
-	.input-group {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-sm);
-	}
-
-	label {
-		font-size: var(--text-sm);
-		color: var(--text-secondary);
 	}
 
 	.error {
@@ -429,7 +388,7 @@
 		margin: var(--space-lg) 0 0;
 	}
 
-	.submit-btn {
+	.unlock-card :global(.submit-btn) {
 		padding: 0.875rem var(--space-lg);
 		font-size: var(--text-base);
 		font-weight: 600;

@@ -7,9 +7,21 @@
 	import { hasBiometricCredential, authenticateWithBiometric } from '#lib/webauthn.ts';
 	import QRCode from 'qrcode';
 	import type { Account } from '#lib/types.ts';
+	import PassphraseInput from '#lib/components/PassphraseInput.svelte';
+	import { Button } from '@ui-sdk/svelte/button';
+	import { Input } from '@ui-sdk/svelte/input';
+	import { Meter, MeterIndicator, MeterTrack } from '@ui-sdk/svelte/meter';
+	import {
+		AlertDialog,
+		AlertDialogBackdrop,
+		AlertDialogClose,
+		AlertDialogContent,
+		AlertDialogDescription,
+		AlertDialogTitle,
+		AlertDialogTrigger
+	} from '@ui-sdk/svelte/alert-dialog';
+	import { toast } from '@ui-sdk/svelte/toast';
 	import SquarePen from '@lucide/svelte/icons/square-pen';
-	import Eye from '@lucide/svelte/icons/eye';
-	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import Fingerprint from '@lucide/svelte/icons/fingerprint';
 	import Lock from '@lucide/svelte/icons/lock';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -21,20 +33,16 @@
 	let timeRemaining = $state(30);
 	let progress = $state(1);
 	let lastTimeStep = $state(-1);
-	let showDeleteConfirm = $state(false);
 	let editingIssuer = $state(false);
 	let editingName = $state(false);
 	let editIssuer = $state('');
 	let editName = $state('');
 	let qrCodeDataUrl = $state('');
-	let qrCopied = $state(false);
-	let otpCopied = $state(false);
 
 	// Export authentication state
 	let exportUnlocked = $state(false);
 	let showExportAuth = $state(false);
 	let exportPassphrase = $state('');
-	let showExportPassphrase = $state(false);
 	let exportError = $state('');
 	let exportLoading = $state(false);
 	const biometricAvailable = hasBiometricCredential();
@@ -138,24 +146,20 @@
 		const url = accountToOTPAuthURI(account);
 		try {
 			await navigator.clipboard.writeText(url);
-			qrCopied = true;
-			setTimeout(() => {
-				qrCopied = false;
-			}, 2000);
+			toast.success('URL copied!', { id: 'copied', duration: 2000 });
 		} catch (err) {
 			console.error('Failed to copy:', err);
+			toast.error('Failed to copy URL', { id: 'copied' });
 		}
 	}
 
 	async function copyOTP() {
 		try {
 			await navigator.clipboard.writeText(otp);
-			otpCopied = true;
-			setTimeout(() => {
-				otpCopied = false;
-			}, 2000);
+			toast.success('Copied!', { id: 'copied', duration: 2000 });
 		} catch (err) {
 			console.error('Failed to copy:', err);
+			toast.error('Failed to copy code', { id: 'copied' });
 		}
 	}
 
@@ -225,161 +229,146 @@
 <div class="account-detail">
 	{#if account}
 		<header class="account-header">
-			<div class="issuer-icon">
+			<div class="issuer-icon" aria-hidden="true">
 				{account.issuer.charAt(0)}
 			</div>
 			<div class="account-info">
 				<div class="info-row">
 					{#if editingIssuer}
-						<input
-							type="text"
+						<Input
 							class="edit-input issuer-input"
+							aria-label="Service name"
 							bind:value={editIssuer}
 							onkeydown={handleIssuerKeydown}
 							onblur={saveIssuer}
 						/>
 					{:else}
 						<h1 class="issuer-name">{account.issuer}</h1>
-						<button
+						<Button
 							class="edit-icon-btn"
 							onclick={() => (editingIssuer = true)}
 							aria-label="Edit service name"
 						>
-							<SquarePen size={14} />
-						</button>
+							<SquarePen size={14} aria-hidden="true" />
+						</Button>
 					{/if}
 				</div>
 				<div class="info-row">
 					{#if editingName}
-						<input
-							type="text"
+						<Input
 							class="edit-input name-input"
+							aria-label="Account name"
 							bind:value={editName}
 							onkeydown={handleNameKeydown}
 							onblur={saveName}
 						/>
 					{:else}
 						<span class="account-name">{account.name}</span>
-						<button
+						<Button
 							class="edit-icon-btn"
 							onclick={() => (editingName = true)}
 							aria-label="Edit account name"
 						>
-							<SquarePen size={14} />
-						</button>
+							<SquarePen size={14} aria-hidden="true" />
+						</Button>
 					{/if}
 				</div>
 			</div>
 		</header>
 
 		<main>
-			<button
-				class="otp-display"
-				onclick={copyOTP}
-				aria-label="Copy code to clipboard"
-			>
-				<div class="otp-value" class:expiring={timeRemaining <= 5}>
+			<Button class="otp-display" onclick={copyOTP} aria-label="Copy code to clipboard">
+				<span class="otp-value" class:expiring={timeRemaining <= 5}>
 					{formatOTP(otp)}
-				</div>
-				<div class="timer-bar" class:expiring={timeRemaining <= 5}>
-					<div class="timer-bar-progress" style="width: {progress * 100}%"></div>
-				</div>
-				{#if otpCopied}
-					<span class="otp-copied-toast" role="status" aria-live="polite">Copied!</span>
-				{/if}
-			</button>
+				</span>
+				<Meter
+					class="timer-bar"
+					aria-label="Time until the code changes"
+					value={progress}
+					min={0}
+					max={1}
+					getValueLabel={() => `${timeRemaining} seconds`}
+				>
+					<MeterTrack>
+						<MeterIndicator />
+					</MeterTrack>
+				</Meter>
+			</Button>
 
 			<div class="qr-card">
 				<h2>Export Account</h2>
 				{#if exportUnlocked}
 					<p>Scan this QR code to add this account to another device</p>
-					<button class="qr-code" onclick={copyOTPAuthUrl} aria-label="Copy otpauth URL">
+					<Button class="qr-code" onclick={copyOTPAuthUrl} aria-label="Copy otpauth URL">
 						{#if qrCodeDataUrl}
 							<img src={qrCodeDataUrl} alt="QR code for {account.issuer}" />
 						{/if}
-						{#if qrCopied}
-							<span class="qr-copied-toast" role="status" aria-live="polite">URL Copied!</span>
-						{/if}
-					</button>
+					</Button>
 				{:else if showExportAuth}
 					<p>Re-enter your passphrase to reveal the export QR code</p>
 					<form class="export-auth-form" onsubmit={handleExportPassphraseSubmit}>
-						<div class="input-with-toggle">
-							<input
-								type={showExportPassphrase ? 'text' : 'password'}
-								bind:value={exportPassphrase}
-								placeholder="Enter passphrase…"
-								disabled={exportLoading}
-							/>
-							<button
-								type="button"
-								class="toggle-visibility"
-								onclick={() => (showExportPassphrase = !showExportPassphrase)}
-								aria-label={showExportPassphrase ? 'Hide passphrase' : 'Show passphrase'}
-							>
-								{#if showExportPassphrase}
-									<EyeOff size={20} />
-								{:else}
-									<Eye size={20} />
-								{/if}
-							</button>
-						</div>
+						<PassphraseInput
+							bind:value={exportPassphrase}
+							placeholder="Enter passphrase…"
+							disabled={exportLoading}
+						/>
 						<div class="export-auth-actions">
-							<button
-								type="button"
+							<Button
 								class="cancel-btn"
 								onclick={() => (showExportAuth = false)}
 								disabled={exportLoading}
 							>
 								Cancel
-							</button>
-							<button type="submit" class="save-btn" disabled={exportLoading || !exportPassphrase}>
-								{exportLoading ? 'Verifying...' : 'Unlock'}
-							</button>
+							</Button>
+							<Button type="submit" class="save-btn" disabled={exportLoading || !exportPassphrase}>
+								{exportLoading ? 'Verifying…' : 'Unlock'}
+							</Button>
 						</div>
 						{#if biometricAvailable}
-							<button
-								type="button"
+							<Button
 								class="biometric-btn"
 								onclick={handleExportBiometric}
 								disabled={exportLoading}
 							>
-								<Fingerprint size={20} />
+								<Fingerprint size={20} aria-hidden="true" />
 								Use Biometrics
-							</button>
+							</Button>
 						{/if}
 						{#if exportError}
-							<p class="export-error">{exportError}</p>
+							<p class="export-error" role="alert">{exportError}</p>
 						{/if}
 					</form>
 				{:else}
 					<p>Authenticate to reveal the export QR code</p>
-					<button class="reveal-btn" onclick={handleExportClick}>
-						<Lock size={20} />
+					<Button class="reveal-btn" onclick={handleExportClick}>
+						<Lock size={20} aria-hidden="true" />
 						Reveal QR Code
-					</button>
+					</Button>
 				{/if}
 			</div>
 
 			<div class="danger-zone">
 				<h2>Danger Zone</h2>
-				{#if showDeleteConfirm}
-					<div class="delete-confirm">
-						<p>Are you sure you want to delete this account? This action cannot be undone.</p>
-						<div class="delete-actions">
-							<button class="cancel-btn" onclick={() => (showDeleteConfirm = false)}
-								>Cancel</button
-							>
-							<button class="delete-btn" onclick={handleDelete}>Delete Account</button
-							>
-						</div>
-					</div>
-				{:else}
-					<button class="delete-btn" onclick={() => (showDeleteConfirm = true)}>
-						<Trash2 size={16} />
+				<AlertDialog>
+					<AlertDialogTrigger class="delete-btn">
+						<Trash2 size={16} aria-hidden="true" />
 						Delete Account
-					</button>
-				{/if}
+					</AlertDialogTrigger>
+					<AlertDialogBackdrop />
+					<AlertDialogContent>
+						<AlertDialogTitle>Delete this account?</AlertDialogTitle>
+						<AlertDialogDescription>
+							{account.issuer} ({account.name}) will be removed from this vault. This action cannot
+							be undone.
+						</AlertDialogDescription>
+						<div class="dialog-actions">
+							<AlertDialogClose class="secondary">Cancel</AlertDialogClose>
+							<AlertDialogClose class="danger" value="confirm" action={handleDelete}>
+								Delete Account
+							</AlertDialogClose>
+						</div>
+					</AlertDialogContent>
+				</AlertDialog>
 			</div>
 		</main>
 	{/if}
@@ -448,59 +437,46 @@
 		white-space: nowrap;
 	}
 
-	.edit-icon-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
+	.account-detail :global(.edit-icon-btn) {
 		width: 28px;
 		height: 28px;
 		padding: 0;
 		background: transparent;
-		border: none;
 		border-radius: 6px;
 		color: var(--text-muted);
-		cursor: pointer;
 		opacity: 0;
-		transition: opacity 0.15s, background-color 0.15s, color 0.15s;
+		transition:
+			opacity 0.15s,
+			background-color 0.15s,
+			color 0.15s;
 		flex-shrink: 0;
 	}
 
-	.info-row:hover .edit-icon-btn {
+	.info-row:hover :global(.edit-icon-btn),
+	.account-detail :global(.edit-icon-btn:focus-visible) {
 		opacity: 1;
 	}
 
-	.edit-icon-btn:hover {
+	.account-detail :global(.edit-icon-btn:hover) {
 		background: var(--border);
 		color: var(--text-primary);
 	}
 
-	.edit-icon-btn:focus-visible {
-		opacity: 1;
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
-	.edit-input {
+	.account-detail :global(.edit-input) {
 		flex: 1;
 		min-width: 0;
 		padding: 0.375rem 0.625rem;
 		border: 1px solid var(--accent);
 		border-radius: 6px;
-		background: var(--input-bg);
-		color: var(--text-primary);
 		font-family: inherit;
 	}
 
-	.edit-input:focus {
-		outline: none;
-	}
-
-	.issuer-input {
+	.account-detail :global(.issuer-input) {
 		font-size: 1.25rem;
 		font-weight: 600;
 	}
 
-	.name-input {
+	.account-detail :global(.name-input) {
 		font-size: 0.9375rem;
 	}
 
@@ -515,7 +491,8 @@
 		gap: 1.5rem;
 	}
 
-	.otp-display {
+	main :global(.otp-display) {
+		display: block;
 		width: 100%;
 		background: var(--card-bg);
 		border: 1px solid var(--border);
@@ -524,16 +501,18 @@
 		text-align: center;
 		position: relative;
 		overflow: hidden;
-		cursor: pointer;
-		transition: transform 0.15s, box-shadow 0.15s;
+		transition:
+			transform 0.15s,
+			box-shadow 0.15s;
 	}
 
-	.otp-display:hover {
+	main :global(.otp-display:hover) {
+		opacity: 1;
 		transform: translateY(-2px);
 		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 	}
 
-	.otp-display:active {
+	main :global(.otp-display:active) {
 		transform: translateY(0);
 	}
 
@@ -547,32 +526,12 @@
 		transition: color 0.3s;
 	}
 
-	.timer-bar {
+	main :global(.timer-bar) {
 		position: absolute;
 		bottom: 0;
 		left: 0;
 		right: 0;
 		height: 4px;
-		background: var(--border);
-	}
-
-	.timer-bar-progress {
-		height: 100%;
-		background: var(--accent);
-	}
-
-	.otp-copied-toast {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
-		background: var(--accent);
-		color: white;
-		padding: 0.5rem 1rem;
-		border-radius: 0.5rem;
-		font-size: 0.875rem;
-		font-weight: 600;
-		animation: fade-in-out 2s ease-in-out;
 	}
 
 	.qr-card {
@@ -589,61 +548,37 @@
 		color: var(--text-primary);
 	}
 
-	.qr-card p {
+	.qr-card > p {
 		margin: 0 0 1rem;
 		font-size: 0.875rem;
 		color: var(--text-secondary);
 	}
 
-	.qr-code {
-		position: relative;
+	.qr-card :global(.qr-code) {
 		display: inline-block;
 		padding: 0.75rem;
 		background: white;
 		border: 1px solid var(--border);
 		border-radius: 0.75rem;
-		cursor: pointer;
-		transition: transform 0.15s, box-shadow 0.15s;
+		transition:
+			transform 0.15s,
+			box-shadow 0.15s;
 	}
 
-	.qr-code:hover {
+	.qr-card :global(.qr-code:hover) {
+		opacity: 1;
 		transform: scale(1.02);
 		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 	}
 
-	.qr-code:active {
+	.qr-card :global(.qr-code:active) {
 		transform: scale(0.98);
 	}
 
-	.qr-code img {
+	.qr-card img {
 		display: block;
 		width: 200px;
 		height: 200px;
-	}
-
-	.qr-copied-toast {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
-		background: var(--accent);
-		color: white;
-		padding: 0.5rem 1rem;
-		border-radius: 0.5rem;
-		font-size: 0.875rem;
-		font-weight: 600;
-		animation: fade-in-out 2s ease-in-out;
-	}
-
-	@keyframes fade-in-out {
-		0%,
-		100% {
-			opacity: 0;
-		}
-		10%,
-		90% {
-			opacity: 1;
-		}
 	}
 
 	.export-auth-form {
@@ -652,52 +587,9 @@
 		gap: 0.75rem;
 	}
 
-	.export-auth-form .input-with-toggle {
-		position: relative;
-		display: flex;
-	}
-
-	.export-auth-form .input-with-toggle input {
-		flex: 1;
-		padding-right: 3rem;
-	}
-
-	.export-auth-form input {
-		padding: 0.75rem 1rem;
-		border: 1px solid var(--border);
-		border-radius: 0.5rem;
-		background: var(--input-bg);
-		color: var(--text-primary);
-		font-size: 1rem;
+	.export-auth-form :global(input) {
+		padding-block: 0.75rem;
 		text-align: center;
-	}
-
-	.export-auth-form input:focus {
-		outline: none;
-		border-color: var(--accent);
-	}
-
-	.toggle-visibility {
-		position: absolute;
-		right: 0.5rem;
-		top: 50%;
-		transform: translateY(-50%);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 2.25rem;
-		height: 2.25rem;
-		background: transparent;
-		border: none;
-		border-radius: 0.375rem;
-		color: var(--text-muted);
-		cursor: pointer;
-		transition: color 0.2s, background-color 0.2s;
-	}
-
-	.toggle-visibility:hover {
-		color: var(--text-primary);
-		background: var(--border);
 	}
 
 	.export-auth-actions {
@@ -705,49 +597,30 @@
 		gap: 0.75rem;
 	}
 
-	.biometric-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.5rem;
+	.qr-card :global(:is(.cancel-btn, .save-btn)) {
+		flex: 1;
 		padding: 0.75rem 1rem;
+	}
+
+	.qr-card :global(:is(.cancel-btn, .biometric-btn)) {
 		background: transparent;
 		border: 1px solid var(--border);
-		border-radius: 0.5rem;
 		color: var(--text-secondary);
-		font-size: 0.875rem;
-		cursor: pointer;
-		transition: background-color 0.2s, color 0.2s;
 	}
 
-	.biometric-btn:hover {
+	.qr-card :global(:is(.cancel-btn, .biometric-btn):hover:not(:disabled)) {
 		background: var(--border);
 		color: var(--text-primary);
+		opacity: 1;
 	}
 
-	.biometric-btn:disabled {
-		opacity: 0.6;
-		cursor: not-allowed;
+	.qr-card :global(.biometric-btn) {
+		padding: 0.75rem 1rem;
 	}
 
-	.reveal-btn {
+	.qr-card :global(.reveal-btn) {
 		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.5rem;
 		padding: 0.75rem 1.25rem;
-		background: var(--accent);
-		border: none;
-		border-radius: 0.5rem;
-		color: white;
-		font-size: 0.875rem;
-		font-weight: 500;
-		cursor: pointer;
-		transition: opacity 0.2s;
-	}
-
-	.reveal-btn:hover {
-		opacity: 0.9;
 	}
 
 	.export-error {
@@ -755,42 +628,6 @@
 		padding: 0.5rem;
 		color: var(--error);
 		font-size: 0.875rem;
-	}
-
-	.cancel-btn {
-		flex: 1;
-		padding: 0.75rem 1rem;
-		background: transparent;
-		border: 1px solid var(--border);
-		border-radius: 0.5rem;
-		color: var(--text-secondary);
-		font-size: 0.875rem;
-		cursor: pointer;
-		transition:
-			background-color 0.2s,
-			color 0.2s;
-	}
-
-	.cancel-btn:hover {
-		background: var(--border);
-		color: var(--text-primary);
-	}
-
-	.save-btn {
-		flex: 1;
-		padding: 0.75rem 1rem;
-		background: var(--accent);
-		border: none;
-		border-radius: 0.5rem;
-		color: white;
-		font-size: 0.875rem;
-		font-weight: 500;
-		cursor: pointer;
-		transition: opacity 0.2s;
-	}
-
-	.save-btn:hover {
-		opacity: 0.9;
 	}
 
 	.danger-zone {
@@ -808,83 +645,16 @@
 		letter-spacing: 0.05em;
 	}
 
-	.delete-confirm {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-	}
-
-	.delete-confirm p {
-		margin: 0;
-		color: var(--text-secondary);
-		font-size: 0.875rem;
-	}
-
-	.delete-actions {
-		display: flex;
-		gap: 0.75rem;
-	}
-
-	.delete-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.5rem;
+	.danger-zone :global(.delete-btn) {
 		padding: 0.75rem 1rem;
 		background: var(--error);
-		border: none;
-		border-radius: 0.5rem;
-		color: white;
-		font-size: 0.875rem;
-		font-weight: 500;
-		cursor: pointer;
-		transition: opacity 0.2s;
-	}
-
-	.delete-btn:hover {
-		opacity: 0.9;
-	}
-
-	/* Focus visible */
-	.otp-display:focus-visible,
-	.cancel-btn:focus-visible,
-	.save-btn:focus-visible,
-	.delete-btn:focus-visible,
-	.qr-code:focus-visible,
-	.biometric-btn:focus-visible,
-	.reveal-btn:focus-visible,
-	.toggle-visibility:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
-	.edit-input:focus-visible,
-	.export-auth-form input:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 
 	/* Reduced motion */
 	@media (prefers-reduced-motion: reduce) {
-		.edit-icon-btn,
-		.cancel-btn,
-		.save-btn,
-		.delete-btn,
-		.otp-display,
-		.otp-value,
-		.otp-copied-toast,
-		.qr-code,
-		.qr-copied-toast,
-		.biometric-btn,
-		.reveal-btn,
-		.toggle-visibility {
+		.account-detail :global(:is(.edit-icon-btn, .otp-display, .qr-code)),
+		.otp-value {
 			transition: none;
-			animation: none;
-		}
-
-		.qr-copied-toast,
-		.otp-copied-toast {
-			opacity: 1;
 		}
 	}
 </style>
