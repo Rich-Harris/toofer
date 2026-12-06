@@ -1,12 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-  <defs>
-    <style>
-      .cls-1 {
-        fill: #fbb03b;
-      }
-    </style>
-  </defs>
-  <path class="cls-1" d="M15,16c-4.3,0-14,0-14,0v-2c0-6,10-6,10-10,0-2-1-2-3-2s-3,0-3,2h-2c0-2,1-4,5-4s5,2,5,4c0,6-10,5.33-10,10h10v-5.62c.62-.39,1-1.38,1-2.38q1,0,1,1"/>
-  <path class="cls-1" d="M1,9.5v-2.5c0-.64.32-.99,1-1h4.44c-1.97.9-4.61,1.91-5.44,3.5Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+	<!-- The mark on a beveled plate, so it shows up on light and dark tab bars alike -->
+	<path d="M6 0H32V26L26 32H0V6Z" fill="#03050a" />
+	<g transform="translate(3.2 3.2) scale(0.8)" color="#00f0ff">
+		<path d="M7 11.5V8.5L11 4.5H21L25 8.5V12.5L11.4 21" stroke="currentColor" stroke-width="3" stroke-linejoin="bevel" />
+		<circle cx="7" cy="13" r="2.25" stroke="currentColor" stroke-width="1.75" />
+		<path fill="currentColor" fill-rule="evenodd" d="M9.5 19.5H26V26.5L23 29.5H6V23Z M15 27.6L15.536 24.6A1.7 1.7 0 1 1 17.464 24.6L18 27.6Z" />
+	</g>
 </svg>

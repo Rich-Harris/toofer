@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+	<!-- App icon (PWA, maskable): full bleed, with the mark inside the 80% safe zone -->
+	<defs>
+		<radialGradient id="haze" cx="0.5" cy="0.55" r="0.6">
+			<stop offset="0" stop-color="#00f0ff" stop-opacity="0.16" />
+			<stop offset="1" stop-color="#00f0ff" stop-opacity="0" />
+		</radialGradient>
+		<filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+			<feGaussianBlur stdDeviation="9" result="wide" />
+			<feGaussianBlur in="SourceGraphic" stdDeviation="3" result="tight" />
+			<feMerge>
+				<feMergeNode in="wide" />
+				<feMergeNode in="tight" />
+				<feMergeNode in="SourceGraphic" />
+			</feMerge>
+		</filter>
+	</defs>
+	<rect width="512" height="512" fill="#03050a" />
+	<rect width="512" height="512" fill="url(#haze)" />
+	<!-- Faint traces, like the board behind the app -->
+	<g stroke="#00f0ff" stroke-opacity="0.12" stroke-width="5" stroke-linejoin="bevel">
+		<path d="M0 96H64L112 48H192V0" />
+		<path d="M512 160H448L400 208V288" />
+		<path d="M0 384H48L96 432V512" />
+		<path d="M512 448H416L384 480V512" />
+		<path d="M320 0V40L352 72H512" />
+	</g>
+	<g fill="#03050a" stroke="#00f0ff" stroke-opacity="0.3" stroke-width="4">
+		<circle cx="192" cy="40" r="9" />
+		<circle cx="400" cy="296" r="9" />
+		<circle cx="96" cy="440" r="9" />
+		<circle cx="352" cy="72" r="9" />
+	</g>
+	<g transform="translate(104 94.5) scale(9.5)" color="#00f0ff" filter="url(#glow)">
+		<path d="M7 11.5V8.5L11 4.5H21L25 8.5V12.5L11.4 21" stroke="currentColor" stroke-width="3" stroke-linejoin="bevel" />
+		<circle cx="7" cy="13" r="2.25" stroke="currentColor" stroke-width="1.75" />
+		<path fill="currentColor" fill-rule="evenodd" d="M9.5 19.5H26V26.5L23 29.5H6V23Z M15 27.6L15.536 24.6A1.7 1.7 0 1 1 17.464 24.6L18 27.6Z" />
+	</g>
+</svg>
