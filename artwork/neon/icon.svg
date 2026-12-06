@@ -14,6 +14,8 @@
 				<feMergeNode in="SourceGraphic" />
 			</feMerge>
 		</filter>
+		<clipPath id="left-cut"><path d="M0 0H32V3.61L0 25.5Z" /></clipPath>
+		<clipPath id="right-cut"><path d="M0 36.29L32 14.39V32H0Z" /></clipPath>
 	</defs>
 	<rect width="512" height="512" fill="#03050a" />
 	<rect width="512" height="512" fill="url(#haze)" />
@@ -32,8 +34,9 @@
 		<circle cx="352" cy="72" r="9" />
 	</g>
 	<g transform="translate(97.4 99.3) scale(9.5)" color="#00f0ff" filter="url(#glow)" stroke="currentColor" stroke-width="2.75" stroke-linejoin="bevel">
-		<path d="M7 9.5V8.5L11 4.5H21L25 8.5V12L6 25V28.5H26V18.5L27.5 17" />
-		<path d="M6 21V15.5L7.5 14H15.5" />
+		<path d="M7 9.5V8.5L11 4.5H21L25 8.5V12L6 25V28.5H26V24" />
+		<path d="M26 25V12" clip-path="url(#right-cut)" />
+		<path d="M6 26V15.5L7.5 14H22" clip-path="url(#left-cut)" />
 		<path fill="currentColor" stroke="none" d="M16.6 26L17.15 23.6A1.55 1.55 0 1 1 18.45 23.6L19 26Z" />
 	</g>
 </svg>

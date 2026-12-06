@@ -1,6 +1,9 @@
 <script lang="ts">
 	/** The Toofer mark (see artwork/neon/mark.svg), drawn in the theme's accent color */
 	let { size = 32 }: { size?: number } = $props();
+
+	// Unique per instance, so two logos on a page don't share clip paths
+	const id = $props.id();
 </script>
 
 <svg
@@ -13,8 +16,14 @@
 	stroke-linejoin="bevel"
 	aria-hidden="true"
 >
-	<path d="M7 9.5V8.5L11 4.5H21L25 8.5V12L6 25V28.5H26V18.5L27.5 17" />
-	<path d="M6 21V15.5L7.5 14H15.5" />
+	<defs>
+		<!-- Both cuts run parallel to the 2's diagonal -->
+		<clipPath id="{id}-left-cut"><path d="M0 0H32V3.61L0 25.5Z" /></clipPath>
+		<clipPath id="{id}-right-cut"><path d="M0 36.29L32 14.39V32H0Z" /></clipPath>
+	</defs>
+	<path d="M7 9.5V8.5L11 4.5H21L25 8.5V12L6 25V28.5H26V24" />
+	<path d="M26 25V12" clip-path="url(#{id}-right-cut)" />
+	<path d="M6 26V15.5L7.5 14H22" clip-path="url(#{id}-left-cut)" />
 	<path
 		fill="currentColor"
 		stroke="none"
