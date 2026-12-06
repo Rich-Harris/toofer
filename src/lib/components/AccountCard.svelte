@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { Account } from '$lib/types';
-	import { generateTOTP, getTimeRemaining, getProgress } from '$lib/totp';
+	import type { Account } from '#lib/types.ts';
+	import { generateTOTP, getTimeRemaining, getProgress } from '#lib/totp.ts';
 	import Settings from '@lucide/svelte/icons/settings';
 
 	let {

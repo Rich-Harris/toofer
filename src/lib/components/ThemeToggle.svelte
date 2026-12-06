@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getEffectiveTheme, toggleTheme, initThemeListener, type Theme } from '$lib/theme';
+	import { getEffectiveTheme, toggleTheme, initThemeListener, type Theme } from '#lib/theme.ts';
 	import Sun from '@lucide/svelte/icons/sun';
 	import Moon from '@lucide/svelte/icons/moon';
 

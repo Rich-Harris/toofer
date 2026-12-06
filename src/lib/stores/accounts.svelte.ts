@@ -1,4 +1,4 @@
-import type { Account } from '$lib/types';
+import type { Account } from '#lib/types.ts';
 
 /** Settings state - UI-related state that isn't vault-specific */
 export const settings = new (class Settings {

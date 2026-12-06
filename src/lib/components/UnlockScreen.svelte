@@ -3,9 +3,9 @@
 		isPlatformAuthenticatorAvailable,
 		hasBiometricCredential,
 		authenticateWithBiometric
-	} from '$lib/webauthn';
-	import { getVaultList } from '$lib/storage';
-	import type { VaultInfo } from '$lib/types';
+	} from '#lib/webauthn.ts';
+	import { getVaultList } from '#lib/storage.ts';
+	import type { VaultInfo } from '#lib/types.ts';
 	import Logo from './Logo.svelte';
 	import Fingerprint from '@lucide/svelte/icons/fingerprint';
 	import Eye from '@lucide/svelte/icons/eye';

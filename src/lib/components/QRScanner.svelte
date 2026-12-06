@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Html5Qrcode } from 'html5-qrcode';
-	import { parseOTPAuthURI, otpAuthToAccount, isValidOTPAuthURI } from '$lib/otpauth';
-	import type { Account } from '$lib/types';
+	import { parseOTPAuthURI, otpAuthToAccount, isValidOTPAuthURI } from '#lib/otpauth.ts';
+	import type { Account } from '#lib/types.ts';
 	import X from '@lucide/svelte/icons/x';
 	import QrCode from '@lucide/svelte/icons/qr-code';
 	import SquarePen from '@lucide/svelte/icons/square-pen';

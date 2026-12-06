@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { vault } from '$lib/stores/accounts.svelte';
-	import { saveVault } from '$lib/storage';
-	import { generateTOTP, getTimeRemaining, getProgress } from '$lib/totp';
-	import { accountToOTPAuthURI } from '$lib/otpauth';
-	import { hasBiometricCredential, authenticateWithBiometric } from '$lib/webauthn';
+	import { vault } from '#lib/stores/accounts.svelte.ts';
+	import { saveVault } from '#lib/storage.ts';
+	import { generateTOTP, getTimeRemaining, getProgress } from '#lib/totp.ts';
+	import { accountToOTPAuthURI } from '#lib/otpauth.ts';
+	import { hasBiometricCredential, authenticateWithBiometric } from '#lib/webauthn.ts';
 	import QRCode from 'qrcode';
-	import type { Account } from '$lib/types';
+	import type { Account } from '#lib/types.ts';
 	import SquarePen from '@lucide/svelte/icons/square-pen';
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
