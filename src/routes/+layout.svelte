@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '#lib/styles/global.css';
-	import favicon from '#lib/assets/favicon.png';
+	import favicon from '#lib/assets/favicon.svg';
+	import faviconPng from '#lib/assets/favicon.png';
 	import Header from '#lib/components/Header.svelte';
 	import SettingsPanel from '#lib/components/SettingsPanel.svelte';
 	import CircuitBoard from '#lib/components/CircuitBoard.svelte';
@@ -14,7 +15,8 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href={favicon} type="image/svg+xml" />
+	<link rel="icon" href={faviconPng} type="image/png" sizes="192x192" />
 </svelte:head>
 
 <Preferences preferences={[colorScheme]}>
