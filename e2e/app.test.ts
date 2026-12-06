@@ -215,4 +215,102 @@ test.describe('Toofer', () => {
 			await expect(page.getByRole('main').getByText('Test Service')).toBeVisible();
 		});
 	});
+
+	test.describe('ui-sdk components', () => {
+		async function createVault(page: import('@playwright/test').Page, name = 'Test') {
+			await page.getByLabel('Vault Name').fill(name);
+			await page.getByLabel('Passphrase', { exact: true }).fill('pass');
+			await page.getByLabel('Confirm Passphrase').fill('pass');
+			await page.getByRole('button', { name: 'Create Vault' }).click();
+			await expect(page.getByText('No accounts yet')).toBeVisible();
+		}
+
+		async function addAccount(
+			page: import('@playwright/test').Page,
+			issuer: string,
+			secret = 'JBSWY3DPEHPK3PXP'
+		) {
+			await page.getByRole('main').getByRole('button', { name: 'Add Account' }).click();
+			await page.getByRole('button', { name: 'Enter Manually Instead' }).click();
+			await page.getByLabel('Service Name').fill(issuer);
+			await page.getByLabel('Account Name').fill('user');
+			await page.getByLabel('Secret Key').fill(secret);
+			await page.getByRole('dialog').getByRole('button', { name: 'Add Account' }).click();
+			await expect(page.getByRole('heading', { name: issuer })).toBeVisible();
+			await page.getByRole('link', { name: 'Toofer' }).click();
+		}
+
+		test('closes the add account dialog with Escape', async ({ page }) => {
+			await createVault(page);
+			await page.getByRole('main').getByRole('button', { name: 'Add Account' }).click();
+			await expect(page.getByRole('dialog', { name: 'Add Account' })).toBeVisible();
+
+			await page.keyboard.press('Escape');
+			await expect(page.getByRole('dialog')).not.toBeVisible();
+		});
+
+		test('switches to vault creation from the vault select', async ({ page }) => {
+			await createVault(page, 'First');
+			await page.getByRole('button', { name: 'Lock' }).click();
+
+			await page.getByRole('combobox', { name: 'Vault' }).click();
+			await page.getByRole('option', { name: 'Add new vault' }).click();
+			await expect(page.getByText('Create a new vault')).toBeVisible();
+
+			await page.getByRole('button', { name: 'Back to unlock' }).click();
+			await expect(page.getByRole('combobox', { name: 'Vault' })).toHaveText('First');
+		});
+
+		test('reorders accounts with the keyboard and keeps the order', async ({ page }) => {
+			await createVault(page);
+			await addAccount(page, 'Alpha');
+			await addAccount(page, 'Beta', 'GEZDGNBVGY3TQOJQ');
+
+			const issuers = page.locator('.issuer');
+			await expect(issuers).toHaveText(['Alpha', 'Beta']);
+
+			await page.getByRole('button', { name: 'Reorder Alpha (user)' }).focus();
+			await page.keyboard.press('Space');
+			await page.keyboard.press('ArrowDown');
+			await page.keyboard.press('Space');
+			await expect(issuers).toHaveText(['Beta', 'Alpha']);
+
+			// The new order is saved to the vault
+			await page.getByRole('button', { name: 'Lock' }).click();
+			await page.locator('#passphrase').fill('pass');
+			await page.getByRole('button', { name: 'Unlock' }).click();
+			await expect(issuers).toHaveText(['Beta', 'Alpha']);
+		});
+
+		test('deletes an account after confirming', async ({ page }) => {
+			await createVault(page);
+			await addAccount(page, 'Doomed');
+			await page.getByRole('link', { name: 'Account settings' }).click();
+
+			await page.getByRole('button', { name: 'Delete Account' }).click();
+			const confirm = page.getByRole('alertdialog', { name: 'Delete this account?' });
+			await expect(confirm).toBeVisible();
+
+			await confirm.getByRole('button', { name: 'Cancel' }).click();
+			await expect(confirm).not.toBeVisible();
+
+			await page.getByRole('button', { name: 'Delete Account' }).click();
+			await confirm.getByRole('button', { name: 'Delete Account' }).click();
+			await expect(page.getByText('No accounts yet')).toBeVisible();
+		});
+
+		test('remembers the color scheme', async ({ page }) => {
+			await page.emulateMedia({ colorScheme: 'dark' });
+			await createVault(page);
+
+			const toggle = page.getByRole('button', { name: 'Dark mode' });
+			await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+			await toggle.click();
+			await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+			await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
+
+			await page.reload();
+			await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
+		});
+	});
 });
