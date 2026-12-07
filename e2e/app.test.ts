@@ -282,6 +282,49 @@ test.describe('Toofer', () => {
 			await expect(issuers).toHaveText(['Beta', 'Alpha']);
 		});
 
+		test('reorders accounts by dragging, and the cards settle into place', async ({ page }) => {
+			await createVault(page);
+			await addAccount(page, 'Alpha');
+			await addAccount(page, 'Beta', 'GEZDGNBVGY3TQOJQ');
+			await addAccount(page, 'Gamma', 'KVXQXX4HEJ5SHFAV6KQQIXNJE5UROAUC');
+
+			const issuers = page.locator('.issuer');
+			await expect(issuers).toHaveText(['Alpha', 'Beta', 'Gamma']);
+
+			// Drag Gamma's handle up past Alpha, a step at a time
+			const handle = await page.getByRole('button', { name: 'Reorder Gamma (user)' }).boundingBox();
+			const target = await page.getByRole('button', { name: 'Reorder Alpha (user)' }).boundingBox();
+			const x = handle!.x + handle!.width / 2;
+			await page.mouse.move(x, handle!.y + handle!.height / 2);
+			await page.mouse.down();
+			await page.mouse.move(x, target!.y - 10, { steps: 20 });
+			await page.mouse.up();
+
+			await expect(issuers).toHaveText(['Gamma', 'Alpha', 'Beta']);
+
+			// Once the slides finish, every card sits on its row
+			await expect
+				.poll(() =>
+					page.evaluate(() =>
+						Math.max(
+							...[...document.querySelectorAll('[data-slot=sortable-list-item]')].map((item) =>
+								Math.abs(
+									item.querySelector('.account-card')!.getBoundingClientRect().top -
+										item.getBoundingClientRect().top
+								)
+							)
+						)
+					)
+				)
+				.toBeLessThan(1);
+
+			// ...and the order is saved
+			await page.getByRole('button', { name: 'Lock' }).click();
+			await page.locator('#passphrase').fill('pass');
+			await page.getByRole('button', { name: 'Unlock' }).click();
+			await expect(issuers).toHaveText(['Gamma', 'Alpha', 'Beta']);
+		});
+
 		test('deletes an account after confirming', async ({ page }) => {
 			await createVault(page);
 			await addAccount(page, 'Doomed');

@@ -8,6 +8,7 @@
 	import Lock from '@lucide/svelte/icons/lock';
 	import Plus from '@lucide/svelte/icons/plus';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
+	import { prefersReducedMotion } from 'svelte/motion';
 
 	let {
 		accounts,
@@ -32,6 +33,42 @@
 
 	function handleReorder(ids: string[]) {
 		onReorderAccounts(ids.map((id) => accountsById.get(id)!));
+	}
+
+	/**
+	 * Slides cards into their new places as the order changes.
+	 *
+	 * Svelte calls this after each reorder with where the row was and where it is now. The card
+	 * inside the row is what moves, not the row: the reorder behavior reads the rows' positions to
+	 * work out where a drag will drop, so they must stay where the layout puts them. The slide is
+	 * a Web Animation of its own, so a later reorder that doesn't move this row can't cut it off
+	 * halfway, and a reorder that does starts the next slide from wherever the card is.
+	 */
+	function slide(node: HTMLElement, { from, to }: { from: DOMRect; to: DOMRect }) {
+		const item = node.firstElementChild as HTMLElement | null;
+		const card = node.querySelector<HTMLElement>('.account-card');
+		const moved = from.top - to.top;
+
+		if (item?.hasAttribute('data-dragging')) {
+			// The dragged card follows the pointer: shift its offset by what the layout just moved,
+			// so it stays put until the reorder behavior updates the offset itself
+			const y = parseFloat(item.style.getPropertyValue('--drag-y')) || 0;
+			item.style.setProperty('--drag-y', `${y + moved}px`);
+		} else if (card && !prefersReducedMotion.current) {
+			const running = card.getAnimations().filter((animation) => animation.id === 'slide');
+			const current = running.length
+				? parseFloat(getComputedStyle(card).translate.split(' ')[1]) || 0
+				: 0;
+			running.forEach((animation) => animation.cancel());
+
+			card.animate([{ translate: `0 ${moved + current}px` }, { translate: '0 0' }], {
+				id: 'slide',
+				duration: 220,
+				easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)' // ease-out-cubic
+			});
+		}
+
+		return { duration: 0 };
 	}
 
 	function label(id: string) {
@@ -63,9 +100,9 @@
 					</p>
 					<SortableList class="account-list" value={order} {label} onValueChange={handleReorder}>
 						{#snippet children(state)}
-							{#each state.order as id (id)}
-								{@const account = accountsById.get(id)}
-								{#if account}
+							{#each state.order.filter((id) => accountsById.has(id)) as id (id)}
+								{@const account = accountsById.get(id)!}
+								<div class="account-slot" animate:slide>
 									<SortableItem value={id} class="account-item">
 										<AccountCard {account}>
 											{#snippet handle()}
@@ -79,7 +116,7 @@
 											{/snippet}
 										</AccountCard>
 									</SortableItem>
-								{/if}
+								</div>
 							{/each}
 						{/snippet}
 					</SortableList>
@@ -145,16 +182,48 @@
 		padding: 0.75rem 1.25rem;
 	}
 
-	/* An item being dragged follows the pointer while the others make room */
+	/* An item being dragged follows the pointer while the others slide out of its way (see
+	   `slide`). When it's dropped, it eases from the pointer into its place */
 	.accounts :global(.account-item) {
 		position: relative;
-		transition: translate 0.2s;
+		transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 
 	.accounts :global(.account-item[data-dragging]) {
 		z-index: 1;
 		translate: var(--drag-x, 0) var(--drag-y, 0);
 		transition: none;
+	}
+
+	/* Lifted off the board while it's carried */
+	.accounts :global(.account-item .account-card) {
+		transition:
+			scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+			border-color var(--transition-base),
+			box-shadow var(--transition-base);
+	}
+
+	.accounts :global(.account-item[data-dragging] .account-card) {
+		--glow-color: var(--accent);
+		scale: 1.02;
+		border-color: var(--accent);
+		box-shadow: var(--glow), var(--shadow-lg);
+	}
+
+	/* Cards passing under the pointer mid-drag shouldn't light up as if hovered */
+	.accounts
+		:global(.account-list:has([data-dragging]) .account-item:not([data-dragging]) .account-card) {
+		border-color: var(--border);
+		box-shadow: none;
+	}
+
+	.accounts :global(.account-list:has([data-dragging]) .account-card::after) {
+		display: none;
+	}
+
+	:global(body:has([data-slot='sortable-list-item'][data-dragging])) {
+		cursor: grabbing;
+		user-select: none;
 	}
 
 	.accounts :global(.account-item[data-moving] .account-card) {
@@ -194,7 +263,8 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.accounts :global(.account-item) {
+		.accounts :global(.account-item),
+		.accounts :global(.account-item .account-card) {
 			transition: none;
 		}
 	}
