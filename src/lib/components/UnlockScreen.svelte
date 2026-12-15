@@ -258,7 +258,7 @@
 					<p class="error" role="alert">{error}</p>
 				{/if}
 
-				<Button type="submit" class="submit-btn" disabled={loading}>
+				<Button type="submit" disabled={loading}>
 					{#if loading}
 						Unlocking…
 					{:else}
@@ -302,7 +302,7 @@
 					<p class="error" role="alert">{error}</p>
 				{/if}
 
-				<Button type="submit" class="submit-btn" disabled={loading}>
+				<Button type="submit" disabled={loading}>
 					{#if loading}
 						Creating…
 					{:else}
@@ -370,19 +370,19 @@
 		animation: cursor-blink 1s steps(1) infinite;
 	}
 
-	.unlock-card :global(.back-btn) {
+	Button.back-btn {
 		padding: var(--space-sm) 0;
 		background: transparent;
 		color: var(--text-secondary);
 		margin-bottom: var(--space-sm);
 	}
 
-	.unlock-card :global(.back-btn:hover) {
+	Button.back-btn:hover {
 		color: var(--text-primary);
 		opacity: 1;
 	}
 
-	.unlock-card :global(.biometric-btn) {
+	Button.biometric-btn {
 		width: 100%;
 		padding: var(--space-lg);
 		margin-top: 1.25rem;
@@ -427,7 +427,7 @@
 		margin: var(--space-lg) 0 0;
 	}
 
-	.unlock-card :global(.submit-btn) {
+	Button[type='submit'] {
 		padding: 0.875rem var(--space-lg);
 		font-size: var(--text-base);
 		font-weight: 600;

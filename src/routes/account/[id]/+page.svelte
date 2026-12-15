@@ -236,7 +236,7 @@
 				<div class="info-row">
 					{#if editingIssuer}
 						<Input
-							class="edit-input issuer-input"
+							class="issuer-input"
 							aria-label="Service name"
 							bind:value={editIssuer}
 							onkeydown={handleIssuerKeydown}
@@ -256,7 +256,7 @@
 				<div class="info-row">
 					{#if editingName}
 						<Input
-							class="edit-input name-input"
+							class="name-input"
 							aria-label="Account name"
 							bind:value={editName}
 							onkeydown={handleNameKeydown}
@@ -287,7 +287,6 @@
 					{formatOTP(otp)}
 				</span>
 				<Meter
-					class="timer-bar"
 					aria-label="Time until the code changes"
 					value={progress}
 					min={0}
@@ -319,13 +318,13 @@
 						/>
 						<div class="export-auth-actions">
 							<Button
-								class="cancel-btn secondary"
+								class="secondary"
 								onclick={() => (showExportAuth = false)}
 								disabled={exportLoading}
 							>
 								Cancel
 							</Button>
-							<Button type="submit" class="save-btn" disabled={exportLoading || !exportPassphrase}>
+							<Button type="submit" disabled={exportLoading || !exportPassphrase}>
 								{exportLoading ? 'Verifying…' : 'Unlock'}
 							</Button>
 						</div>
@@ -447,7 +446,7 @@
 		white-space: nowrap;
 	}
 
-	.account-detail :global(.edit-icon-btn) {
+	Button.edit-icon-btn {
 		width: 28px;
 		height: 28px;
 		padding: 0;
@@ -463,32 +462,32 @@
 		flex-shrink: 0;
 	}
 
-	.info-row:hover :global(.edit-icon-btn),
-	.account-detail :global(.edit-icon-btn:focus-visible) {
+	.info-row:hover Button,
+	Button.edit-icon-btn:focus-visible {
 		opacity: 1;
 	}
 
-	.account-detail :global(.edit-icon-btn:hover) {
+	Button.edit-icon-btn:hover {
 		background: color-mix(in oklab, var(--accent) 12%, transparent);
 		color: var(--accent);
 		box-shadow: none;
 	}
 
-	.account-detail :global(.edit-input) {
+	Input {
 		flex: 1;
 		min-width: 0;
 		padding: 0.375rem 0.625rem;
 		border-color: var(--accent);
 	}
 
-	.account-detail :global(.issuer-input) {
+	Input.issuer-input {
 		font-family: var(--font-display);
 		font-size: 1.125rem;
 		font-weight: 700;
 		text-transform: uppercase;
 	}
 
-	.account-detail :global(.name-input) {
+	Input.name-input {
 		font-family: var(--font-mono);
 		font-size: 0.9375rem;
 	}
@@ -505,7 +504,7 @@
 	}
 
 	/* The code itself: a big phosphor readout in a targeting frame */
-	main :global(.otp-display) {
+	Button.otp-display {
 		--meter-color: var(--accent);
 		position: relative;
 		display: flex;
@@ -526,12 +525,12 @@
 			box-shadow var(--transition-base);
 	}
 
-	main :global(.otp-display:hover) {
+	Button.otp-display:hover {
 		border-color: var(--accent);
 		box-shadow: var(--glow), var(--shadow-md);
 	}
 
-	main :global(.otp-display.expiring) {
+	Button.otp-display.expiring {
 		--meter-color: var(--error);
 		--glow-color: var(--error);
 		border-color: color-mix(in oklab, var(--error) 60%, var(--border));
@@ -558,12 +557,12 @@
 		transition: color var(--transition-slow);
 	}
 
-	main :global(.otp-display.expiring .otp-value) {
+	Button.otp-display.expiring .otp-value {
 		color: var(--error);
 		animation: neon-flicker 2.5s linear infinite;
 	}
 
-	main :global(.timer-bar) {
+	Meter {
 		position: absolute;
 		bottom: 1rem;
 		left: 2rem;
@@ -592,7 +591,7 @@
 	}
 
 	/* The QR code stays black on white, so cameras can read it */
-	.qr-card :global(.qr-code) {
+	Button.qr-code {
 		display: inline-block;
 		padding: 0.75rem;
 		background: white;
@@ -603,11 +602,11 @@
 			box-shadow 0.15s;
 	}
 
-	.qr-card :global(.qr-code:hover) {
+	Button.qr-code:hover {
 		transform: scale(1.02);
 	}
 
-	.qr-card :global(.qr-code:active) {
+	Button.qr-code:active {
 		transform: scale(0.98);
 	}
 
@@ -623,7 +622,7 @@
 		gap: 0.75rem;
 	}
 
-	.export-auth-form :global(input) {
+	PassphraseInput input {
 		padding-block: 0.75rem;
 		text-align: center;
 	}
@@ -633,11 +632,11 @@
 		gap: 0.75rem;
 	}
 
-	.qr-card :global(:is(.cancel-btn, .save-btn)) {
+	.export-auth-actions Button {
 		flex: 1;
 	}
 
-	.qr-card :global(.reveal-btn) {
+	Button.reveal-btn {
 		display: inline-flex;
 		padding: 0.75rem 1.25rem;
 	}
@@ -665,7 +664,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.account-detail :global(:is(.edit-icon-btn, .otp-display, .qr-code)) {
+		Button:is(.edit-icon-btn, .otp-display, .qr-code) {
 			transition: none;
 		}
 	}

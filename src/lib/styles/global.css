@@ -336,6 +336,12 @@ input::placeholder {
    `data-slot` and state attributes, so every instance looks the same
    ========================================================================== */
 
+/* Keep the drag cursor even when the pointer leaves the list */
+body:has([data-slot='sortable-list-item'][data-dragging]) {
+	cursor: grabbing;
+	user-select: none;
+}
+
 /* Collapsible (the settings panel) — animate its measured height */
 [data-slot='collapsible-panel'] {
 	height: var(--collapsible-panel-height);

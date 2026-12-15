@@ -56,7 +56,7 @@
 
 <div class="account-card" class:expiring={timeRemaining <= 5}>
 	{@render handle?.()}
-	<Button class="copy-area" onclick={copyToClipboard}>
+	<Button onclick={copyToClipboard}>
 		<span class="account-info">
 			<span class="issuer-icon" aria-hidden="true">
 				{account.issuer.charAt(0)}
@@ -72,7 +72,6 @@
 		<Settings size={18} aria-hidden="true" />
 	</a>
 	<Meter
-		class="timer-bar"
 		aria-label="Time until the code changes"
 		value={progress}
 		min={0}
@@ -135,31 +134,8 @@
 		border-color: color-mix(in oklab, var(--error) 50%, var(--border));
 	}
 
-	/* The drag handle, from the list */
-	.account-card :global(.drag-handle) {
-		flex-shrink: 0;
-		margin-left: -0.5rem;
-		padding: 0.375rem 0.125rem;
-		background: transparent;
-		border: none;
-		box-shadow: none;
-		color: var(--text-muted);
-		cursor: grab;
-	}
-
-	.account-card :global(.drag-handle:hover) {
-		color: var(--accent);
-		box-shadow: none;
-	}
-
-	.account-card :global(.drag-handle[aria-pressed='true']),
-	.account-card :global(.drag-handle:active) {
-		color: var(--accent);
-		cursor: grabbing;
-	}
-
 	/* Tapping anywhere on the account copies its code */
-	.account-card :global(.copy-area) {
+	Button {
 		flex: 1;
 		min-width: 0;
 		justify-content: space-between;
@@ -175,11 +151,11 @@
 		text-align: left;
 	}
 
-	.account-card :global(.copy-area:hover) {
+	Button:hover {
 		box-shadow: none;
 	}
 
-	.account-card :global(.copy-area:focus-visible) {
+	Button:focus-visible {
 		outline-offset: 6px;
 	}
 
@@ -271,7 +247,7 @@
 	}
 
 	/* The countdown, as a row of segments along the bottom edge */
-	.account-card :global(.timer-bar) {
+	Meter {
 		position: absolute;
 		bottom: 3px;
 		left: 1.25rem;

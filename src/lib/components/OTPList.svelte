@@ -87,7 +87,7 @@
 					</div>
 					<p>No accounts yet</p>
 					<p class="hint">Scan a QR code to add your first 2FA account</p>
-					<DialogTrigger class="add-first-btn">
+					<DialogTrigger>
 						<Plus size={20} aria-hidden="true" />
 						Add Account
 					</DialogTrigger>
@@ -98,7 +98,7 @@
 						To reorder an account, press Space or Enter on its handle, move it with the arrow keys,
 						then press Space or Enter again to drop it. Escape cancels.
 					</p>
-					<SortableList class="account-list" value={order} {label} onValueChange={handleReorder}>
+					<SortableList value={order} {label} onValueChange={handleReorder}>
 						{#snippet children(state)}
 							{#each state.order.filter((id) => accountsById.has(id)) as id (id)}
 								{@const account = accountsById.get(id)!}
@@ -120,7 +120,7 @@
 							{/each}
 						{/snippet}
 					</SortableList>
-					<DialogTrigger class="add-account-btn">
+					<DialogTrigger>
 						<Plus size={20} aria-hidden="true" />
 						Add Account
 					</DialogTrigger>
@@ -148,20 +148,20 @@
 	}
 
 	.accounts,
-	.accounts :global(.account-list) {
+	SortableList {
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
 	}
 
-	main :global(:is(.add-account-btn, .add-first-btn)) {
+	DialogTrigger {
 		gap: 0.5rem;
 		font-size: 1rem;
 		font-weight: 600;
 	}
 
 	/* A slot waiting for another card */
-	main :global(.add-account-btn) {
+	.accounts DialogTrigger {
 		width: 100%;
 		padding: 1rem;
 		background: transparent;
@@ -171,39 +171,62 @@
 		text-shadow: var(--text-glow);
 	}
 
-	main :global(.add-account-btn:hover) {
+	.accounts DialogTrigger:hover {
 		background: color-mix(in oklab, var(--accent) 10%, transparent);
 		border-style: solid;
 	}
 
-	main :global(.add-first-btn) {
+	.empty-state DialogTrigger {
 		display: inline-flex;
 		margin-top: 1.5rem;
 		padding: 0.75rem 1.25rem;
 	}
 
+	/* The drag handle */
+	SortableList .drag-handle {
+		flex-shrink: 0;
+		margin-left: -0.5rem;
+		padding: 0.375rem 0.125rem;
+		background: transparent;
+		border: none;
+		box-shadow: none;
+		color: var(--text-muted);
+		cursor: grab;
+	}
+
+	SortableList .drag-handle:hover {
+		color: var(--accent);
+		box-shadow: none;
+	}
+
+	SortableList .drag-handle[aria-pressed='true'],
+	SortableList .drag-handle:active {
+		color: var(--accent);
+		cursor: grabbing;
+	}
+
 	/* An item being dragged follows the pointer while the others slide out of its way (see
 	   `slide`). When it's dropped, it eases from the pointer into its place */
-	.accounts :global(.account-item) {
+	SortableList .account-item {
 		position: relative;
 		transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 
-	.accounts :global(.account-item[data-dragging]) {
+	SortableList .account-item[data-dragging] {
 		z-index: 1;
 		translate: var(--drag-x, 0) var(--drag-y, 0);
 		transition: none;
 	}
 
 	/* Lifted off the board while it's carried */
-	.accounts :global(.account-item .account-card) {
+	SortableList .account-card {
 		transition:
 			scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
 			border-color var(--transition-base),
 			box-shadow var(--transition-base);
 	}
 
-	.accounts :global(.account-item[data-dragging] .account-card) {
+	SortableList [data-dragging] .account-card {
 		--glow-color: var(--accent);
 		scale: 1.02;
 		border-color: var(--accent);
@@ -211,22 +234,16 @@
 	}
 
 	/* Cards passing under the pointer mid-drag shouldn't light up as if hovered */
-	.accounts
-		:global(.account-list:has([data-dragging]) .account-item:not([data-dragging]) .account-card) {
+	SortableList:has([data-dragging]) .account-item:not([data-dragging]) .account-card {
 		border-color: var(--border);
 		box-shadow: none;
 	}
 
-	.accounts :global(.account-list:has([data-dragging]) .account-card::after) {
+	SortableList:has([data-dragging]) .account-card::after {
 		display: none;
 	}
 
-	:global(body:has([data-slot='sortable-list-item'][data-dragging])) {
-		cursor: grabbing;
-		user-select: none;
-	}
-
-	.accounts :global(.account-item[data-moving] .account-card) {
+	SortableList [data-moving] .account-card {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 		box-shadow: var(--shadow-lg);
@@ -263,8 +280,8 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.accounts :global(.account-item),
-		.accounts :global(.account-item .account-card) {
+		SortableList .account-item,
+		SortableList .account-card {
 			transition: none;
 		}
 	}

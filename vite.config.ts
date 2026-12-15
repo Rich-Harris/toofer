@@ -10,7 +10,7 @@ export default defineConfig({
 			// Consult https://svelte.dev/docs/kit/integrations
 			// for more information about preprocessors
 			preprocess: vitePreprocess(),
-			compilerOptions: { experimental: { async: true } },
+			compilerOptions: { experimental: { async: true, scopedComponentStyles: true } },
 			inspector: true,
 			adapter: adapter()
 		}),

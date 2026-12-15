@@ -129,86 +129,80 @@
 
 <DialogBackdrop />
 <DialogContent>
-	<div class="scanner">
-		<header>
-			<DialogTitle>Add Account</DialogTitle>
-			<DialogClose class="close-btn" aria-label="Close">
-				<X size={24} aria-hidden="true" />
-			</DialogClose>
-		</header>
+	<header>
+		<DialogTitle>Add Account</DialogTitle>
+		<DialogClose aria-label="Close">
+			<X size={24} aria-hidden="true" />
+		</DialogClose>
+	</header>
 
-		<div class="scanner-content">
-			{#if manualEntry}
-				<form onsubmit={handleManualSubmit}>
-					<DialogDescription class="instructions">
-						Enter the account details manually
-					</DialogDescription>
+	<div class="scanner-content">
+		{#if manualEntry}
+			<form onsubmit={handleManualSubmit}>
+				<DialogDescription>Enter the account details manually</DialogDescription>
 
-					<Field>
-						<FieldLabel>Service Name</FieldLabel>
-						<Input bind:value={manualIssuer} placeholder="e.g., Google, GitHub…" />
-					</Field>
+				<Field>
+					<FieldLabel>Service Name</FieldLabel>
+					<Input bind:value={manualIssuer} placeholder="e.g., Google, GitHub…" />
+				</Field>
 
-					<Field>
-						<FieldLabel>Account Name</FieldLabel>
-						<Input bind:value={manualName} placeholder="e.g., your@email.com…" />
-					</Field>
+				<Field>
+					<FieldLabel>Account Name</FieldLabel>
+					<Input bind:value={manualName} placeholder="e.g., your@email.com…" />
+				</Field>
 
-					<Field>
-						<FieldLabel>Secret Key</FieldLabel>
-						<Input
-							bind:value={manualSecret}
-							placeholder="e.g., JBSWY3DPEHPK3PXP…"
-							autocapitalize="characters"
-							autocomplete="off"
-							spellcheck="false"
-						/>
-					</Field>
-
-					{#if error}
-						<p class="error" role="alert">{error}</p>
-					{/if}
-
-					<Button type="submit" class="submit-btn" disabled={submitting}>
-						{#if submitting}
-							Adding…
-						{:else}
-							Add Account
-						{/if}
-					</Button>
-				</form>
-			{:else}
-				<DialogDescription class="instructions">
-					Scan the QR code from your authenticator setup page
-				</DialogDescription>
-
-				<div class="scanner-container brackets">
-					<div id="qr-reader" {@attach scanner}></div>
-					{#if !error}
-						<div class="laser" aria-hidden="true"></div>
-					{/if}
-					{#if !scanning && !error}
-						<div class="scanner-loading">
-							<span>Starting camera…</span>
-						</div>
-					{/if}
-				</div>
+				<Field>
+					<FieldLabel>Secret Key</FieldLabel>
+					<Input
+						bind:value={manualSecret}
+						placeholder="e.g., JBSWY3DPEHPK3PXP…"
+						autocapitalize="characters"
+						autocomplete="off"
+						spellcheck="false"
+					/>
+				</Field>
 
 				{#if error}
 					<p class="error" role="alert">{error}</p>
 				{/if}
-			{/if}
 
-			<Button class="toggle-btn secondary" onclick={toggleManualEntry}>
-				{#if manualEntry}
-					<QrCode size={20} aria-hidden="true" />
-					Scan QR Code Instead
-				{:else}
-					<SquarePen size={20} aria-hidden="true" />
-					Enter Manually Instead
+				<Button type="submit" disabled={submitting}>
+					{#if submitting}
+						Adding…
+					{:else}
+						Add Account
+					{/if}
+				</Button>
+			</form>
+		{:else}
+			<DialogDescription>Scan the QR code from your authenticator setup page</DialogDescription>
+
+			<div class="scanner-container brackets">
+				<div id="qr-reader" {@attach scanner}></div>
+				{#if !error}
+					<div class="laser" aria-hidden="true"></div>
 				{/if}
-			</Button>
-		</div>
+				{#if !scanning && !error}
+					<div class="scanner-loading">
+						<span>Starting camera…</span>
+					</div>
+				{/if}
+			</div>
+
+			{#if error}
+				<p class="error" role="alert">{error}</p>
+			{/if}
+		{/if}
+
+		<Button class="secondary" onclick={toggleManualEntry}>
+			{#if manualEntry}
+				<QrCode size={20} aria-hidden="true" />
+				Scan QR Code Instead
+			{:else}
+				<SquarePen size={20} aria-hidden="true" />
+				Enter Manually Instead
+			{/if}
+		</Button>
 	</div>
 </DialogContent>
 
@@ -231,14 +225,14 @@
 		border-radius: 0;
 	}
 
-	header :global(h2) {
+	DialogTitle {
 		margin: 0;
 		font-size: 1rem;
 		color: var(--accent);
 		text-shadow: var(--text-glow);
 	}
 
-	.scanner :global(.close-btn) {
+	DialogClose {
 		padding: 0.5rem;
 		background: transparent;
 		border: none;
@@ -246,7 +240,7 @@
 		color: var(--text-secondary);
 	}
 
-	.scanner :global(.close-btn:hover) {
+	DialogClose:hover {
 		background: color-mix(in oklab, var(--error) 14%, transparent);
 		color: var(--error);
 		box-shadow: none;
@@ -256,7 +250,7 @@
 		padding: 1.25rem;
 	}
 
-	.scanner :global(.instructions) {
+	DialogDescription {
 		text-align: center;
 		color: var(--text-secondary);
 		margin: 0 0 1.25rem;
@@ -282,9 +276,26 @@
 		height: 24px;
 	}
 
-	.scanner-container > :first-child {
+	DialogContent #qr-reader {
+		width: 100% !important;
+		border: none !important;
 		overflow: hidden;
 		border-radius: var(--radius-lg);
+
+		/* Elements inserted by html5-qrcode */
+		video {
+			width: 100% !important;
+			height: 100% !important;
+			object-fit: cover;
+		}
+
+		#qr-reader__scan_region {
+			min-height: auto !important;
+		}
+
+		#qr-reader__dashboard {
+			display: none !important;
+		}
 	}
 
 	.laser {
@@ -306,25 +317,6 @@
 		to {
 			top: 92%;
 		}
-	}
-
-	.scanner-container :global(#qr-reader) {
-		width: 100% !important;
-		border: none !important;
-	}
-
-	.scanner-container :global(#qr-reader video) {
-		width: 100% !important;
-		height: 100% !important;
-		object-fit: cover;
-	}
-
-	.scanner-container :global(#qr-reader__scan_region) {
-		min-height: auto !important;
-	}
-
-	.scanner-container :global(#qr-reader__dashboard) {
-		display: none !important;
 	}
 
 	.scanner-loading {
@@ -352,14 +344,14 @@
 		text-align: center;
 	}
 
-	.scanner :global(.submit-btn) {
+	Button[type='submit'] {
 		padding: 0.875rem 1rem;
 		font-size: 1rem;
 		font-weight: 600;
 		margin-top: 0.5rem;
 	}
 
-	.scanner :global(.toggle-btn) {
+	Button.secondary {
 		width: 100%;
 		padding: 0.75rem 1rem;
 		margin-top: 1rem;

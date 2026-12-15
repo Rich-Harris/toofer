@@ -240,12 +240,10 @@
 			</div>
 
 			{#if biometricAvailable}
-				<Field class="setting-item">
+				<Field>
 					<div class="setting-info">
-						<FieldLabel class="setting-label">Biometric Login</FieldLabel>
-						<FieldDescription class="setting-description">
-							Use fingerprint or Face ID to unlock
-						</FieldDescription>
+						<FieldLabel>Biometric Login</FieldLabel>
+						<FieldDescription>Use fingerprint or Face ID to unlock</FieldDescription>
 					</div>
 					<Switch
 						class="switch"
@@ -360,7 +358,8 @@
 		color: var(--text-muted);
 	}
 
-	.settings-content :global(.setting-item) {
+	.setting-item,
+	Field {
 		display: flex;
 		flex-direction: row;
 		align-items: center;
@@ -376,19 +375,18 @@
 		gap: var(--space-xs);
 	}
 
-	.settings-content :global(.setting-label) {
+	.setting-label,
+	FieldLabel {
 		font-weight: 500;
 		color: var(--text-primary);
-	}
-
-	.settings-content :global(.setting-label) {
 		font-family: var(--font-body);
 		font-size: var(--text-base);
 		letter-spacing: normal;
 		text-transform: none;
 	}
 
-	.settings-content :global(.setting-description) {
+	.setting-description,
+	FieldDescription {
 		margin: 0;
 		font-size: 0.8125rem;
 		color: var(--text-secondary);
@@ -406,14 +404,14 @@
 		gap: var(--space-sm);
 	}
 
-	.rename-input-group :global(input) {
+	.rename-input-group Input {
 		width: 140px;
 		padding: var(--space-sm) var(--space-md);
 		font-size: var(--text-sm);
 		border-color: var(--accent);
 	}
 
-	.rename-input-group :global(button) {
+	.rename-input-group Button {
 		width: 32px;
 		height: 32px;
 		padding: 0;

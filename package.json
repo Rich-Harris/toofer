@@ -25,7 +25,7 @@
 		"@types/qrcode": "^1.5.6",
 		"prettier": "^3.10.2",
 		"prettier-plugin-svelte": "^4.2.0",
-		"svelte": "^5.60.2",
+		"svelte": "https://pkg.svelte.dev/svelte/c/fb2649283ba6f1a716669cb8945c0b67edff0eac",
 		"svelte-check": "^4.7.9",
 		"typescript": "^6.0.3",
 		"vite": "^8.4.1",
