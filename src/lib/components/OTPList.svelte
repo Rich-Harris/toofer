@@ -45,7 +45,7 @@
 	 * halfway, and a reorder that does starts the next slide from wherever the card is.
 	 */
 	function slide(node: HTMLElement, { from, to }: { from: DOMRect; to: DOMRect }) {
-		const item = node.firstElementChild as HTMLElement | null;
+		const item = node.querySelector<HTMLElement>('[data-slot="sortable-list-item"]');
 		const card = node.querySelector<HTMLElement>('.account-card');
 		const moved = from.top - to.top;
 
@@ -103,14 +103,10 @@
 							{#each state.order.filter((id) => accountsById.has(id)) as id (id)}
 								{@const account = accountsById.get(id)!}
 								<div class="account-slot" animate:slide>
-									<SortableItem value={id} class="account-item">
+									<SortableItem value={id}>
 										<AccountCard {account}>
 											{#snippet handle()}
-												<SortableHandle
-													value={id}
-													class="drag-handle"
-													aria-describedby="reorder-instructions"
-												>
+												<SortableHandle value={id} aria-describedby="reorder-instructions">
 													<GripVertical size={18} aria-hidden="true" />
 												</SortableHandle>
 											{/snippet}
@@ -171,7 +167,7 @@
 		text-shadow: var(--text-glow);
 	}
 
-	.accounts DialogTrigger:hover {
+	.accounts DialogTrigger > :hover {
 		background: color-mix(in oklab, var(--accent) 10%, transparent);
 		border-style: solid;
 	}
@@ -183,7 +179,7 @@
 	}
 
 	/* The drag handle */
-	SortableList .drag-handle {
+	SortableHandle {
 		flex-shrink: 0;
 		margin-left: -0.5rem;
 		padding: 0.375rem 0.125rem;
@@ -194,39 +190,31 @@
 		cursor: grab;
 	}
 
-	SortableList .drag-handle:hover {
+	SortableHandle > :hover {
 		color: var(--accent);
 		box-shadow: none;
 	}
 
-	SortableList .drag-handle[aria-pressed='true'],
-	SortableList .drag-handle:active {
+	SortableHandle > :is([aria-pressed='true'], :active) {
 		color: var(--accent);
 		cursor: grabbing;
 	}
 
 	/* An item being dragged follows the pointer while the others slide out of its way (see
 	   `slide`). When it's dropped, it eases from the pointer into its place */
-	SortableList .account-item {
+	SortableItem {
 		position: relative;
 		transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 
-	SortableList .account-item[data-dragging] {
+	SortableItem > [data-dragging] {
 		z-index: 1;
 		translate: var(--drag-x, 0) var(--drag-y, 0);
 		transition: none;
 	}
 
 	/* Lifted off the board while it's carried */
-	SortableList .account-card {
-		transition:
-			scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-			border-color var(--transition-base),
-			box-shadow var(--transition-base);
-	}
-
-	SortableList [data-dragging] .account-card {
+	SortableItem > [data-dragging] AccountCard {
 		--glow-color: var(--accent);
 		scale: 1.02;
 		border-color: var(--accent);
@@ -234,16 +222,16 @@
 	}
 
 	/* Cards passing under the pointer mid-drag shouldn't light up as if hovered */
-	SortableList:has([data-dragging]) .account-item:not([data-dragging]) .account-card {
+	SortableList:has([data-dragging]) SortableItem > :not([data-dragging]) AccountCard {
 		border-color: var(--border);
 		box-shadow: none;
 	}
 
-	SortableList:has([data-dragging]) .account-card::after {
+	SortableList:has([data-dragging]) AccountCard > ::after {
 		display: none;
 	}
 
-	SortableList [data-moving] .account-card {
+	SortableItem > [data-moving] AccountCard {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 		box-shadow: var(--shadow-lg);
@@ -280,8 +268,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		SortableList .account-item,
-		SortableList .account-card {
+		SortableItem {
 			transition: none;
 		}
 	}

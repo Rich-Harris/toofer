@@ -377,7 +377,7 @@
 		margin-bottom: var(--space-sm);
 	}
 
-	Button.back-btn:hover {
+	Button.back-btn > :hover {
 		color: var(--text-primary);
 		opacity: 1;
 	}

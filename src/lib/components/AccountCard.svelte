@@ -98,6 +98,7 @@
 		backdrop-filter: blur(8px);
 		overflow: hidden;
 		transition:
+			scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
 			border-color var(--transition-base),
 			box-shadow var(--transition-base);
 	}
@@ -151,11 +152,11 @@
 		text-align: left;
 	}
 
-	Button:hover {
+	Button > :hover {
 		box-shadow: none;
 	}
 
-	Button:focus-visible {
+	Button > :focus-visible {
 		outline-offset: 6px;
 	}
 
@@ -257,6 +258,10 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.account-card {
+			transition: none;
+		}
+
 		.account-card::after {
 			display: none;
 		}

@@ -240,7 +240,7 @@
 		color: var(--text-secondary);
 	}
 
-	DialogClose:hover {
+	DialogClose > :hover {
 		background: color-mix(in oklab, var(--error) 14%, transparent);
 		color: var(--error);
 		box-shadow: none;

@@ -463,11 +463,11 @@
 	}
 
 	.info-row:hover Button,
-	Button.edit-icon-btn:focus-visible {
+	Button.edit-icon-btn > :focus-visible {
 		opacity: 1;
 	}
 
-	Button.edit-icon-btn:hover {
+	Button.edit-icon-btn > :hover {
 		background: color-mix(in oklab, var(--accent) 12%, transparent);
 		color: var(--accent);
 		box-shadow: none;
@@ -525,7 +525,7 @@
 			box-shadow var(--transition-base);
 	}
 
-	Button.otp-display:hover {
+	Button.otp-display > :hover {
 		border-color: var(--accent);
 		box-shadow: var(--glow), var(--shadow-md);
 	}
@@ -602,11 +602,11 @@
 			box-shadow 0.15s;
 	}
 
-	Button.qr-code:hover {
+	Button.qr-code > :hover {
 		transform: scale(1.02);
 	}
 
-	Button.qr-code:active {
+	Button.qr-code > :active {
 		transform: scale(0.98);
 	}
 
